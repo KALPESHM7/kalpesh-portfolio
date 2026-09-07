@@ -1,17 +1,224 @@
 ---
+import Navbar from "../components/Navbar.astro";
+import Hero from "../components/Hero.astro";
+import About from "../components/About.astro";
+import Skills from "../components/Skills.astro";
+import Projects from "../components/Projects.astro";
+import Experience from "../components/Experience.astro";
+import Contact from "../components/Contact.astro";
 
+const name = "Kalpesh M";
+const role = "Trainee Software Engineer";
 ---
 
+<!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta
+      name="description"
+      content="Kalpesh M - Trainee Software Engineer focused on backend development, Data Science and AI."
+    />
+    <title>{name} | {role}</title>
+  </head>
+
+  <body>
+    <Navbar />
+
+    <main>
+      <Hero />
+      <About />
+      <Skills />
+      <Projects />
+      <Experience />
+      <Contact />
+    </main>
+
+    <footer class="footer">
+      <div class="footer-container">
+        <div class="footer-main">
+          <div class="footer-brand">
+            <h2>{name}</h2>
+
+            <p class="footer-role">
+              {role}
+            </p>
+
+            <p class="footer-description">
+              Building practical software, backend systems, AI-powered
+              applications and data-driven solutions.
+            </p>
+          </div>
+
+          <div class="footer-links">
+            <h3>Connect</h3>
+
+            <a
+              href="https://github.com/KALPESHM7"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub
+            </a>
+
+            <a
+              href="https://www.linkedin.com/in/kalpeshm22/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              LinkedIn
+            </a>
+
+            <a
+              href="mailto:kalpeshm2203@gmail.com"
+            >
+              Email
+            </a>
+
+            <a
+              href="/Kalpesh-M-Resume.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Resume
+            </a>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <p>
+            © 2026 {name}. All rights reserved.
+          </p>
+
+          <a href="#top" class="back-to-top">
+            Back to top ↑
+          </a>
+        </div>
+      </div>
+    </footer>
+  </body>
 </html>
+
+<style>
+  :global(html) {
+    scroll-behavior: smooth;
+  }
+
+  :global(body) {
+    margin: 0;
+    font-family:
+      Inter,
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      sans-serif;
+    color: #111827;
+    background: white;
+  }
+
+  .footer {
+    background: #111827;
+    color: white;
+    padding: 70px 20px 25px;
+  }
+
+  .footer-container {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .footer-main {
+    display: flex;
+    justify-content: space-between;
+    gap: 80px;
+    padding-bottom: 50px;
+  }
+
+  .footer-brand {
+    max-width: 500px;
+  }
+
+  .footer-brand h2 {
+    margin: 0 0 8px;
+    font-size: 1.8rem;
+  }
+
+  .footer-role {
+    margin: 0 0 18px;
+    color: #a5b4fc;
+    font-weight: 600;
+  }
+
+  .footer-description {
+    margin: 0;
+    max-width: 480px;
+    line-height: 1.7;
+    color: #9ca3af;
+  }
+
+  .footer-links {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 150px;
+  }
+
+  .footer-links h3 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+  }
+
+  .footer-links a {
+    color: #9ca3af;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .footer-links a:hover {
+    color: white;
+  }
+
+  .footer-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding-top: 25px;
+    border-top: 1px solid #374151;
+  }
+
+  .footer-bottom p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #9ca3af;
+  }
+
+  .back-to-top {
+    color: #d1d5db;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .back-to-top:hover {
+    color: white;
+  }
+
+  @media (max-width: 700px) {
+    .footer {
+      padding-top: 55px;
+    }
+
+    .footer-main {
+      flex-direction: column;
+      gap: 40px;
+    }
+
+    .footer-bottom {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>

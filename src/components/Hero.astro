@@ -1,0 +1,204 @@
+<section class="hero">
+  <div class="hero-content">
+    <div class="profile-photo-wrapper">
+      <img
+        src="/Kalpesh-M-profile.jpg"
+        alt="Kalpesh M"
+        class="profile-photo"
+      />
+    </div>
+
+    <p class="hero-label">Hello, I'm</p>
+
+    <h1>Kalpesh M</h1>
+
+    <h2>Trainee Software Engineer</h2>
+
+    <p class="hero-tagline">
+      Data Science & AI Enthusiast
+    </p>
+
+    <p class="hero-description">
+      I build practical software, backend systems, AI-powered applications
+      and data-driven solutions using Python, FastAPI, machine learning and
+      modern AI technologies.
+    </p>
+
+    <div class="hero-buttons">
+      <a href="#projects" class="btn primary">
+        View My Projects
+      </a>
+
+      <a
+        href="https://github.com/KALPESHM7"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn secondary"
+      >
+        GitHub
+      </a>
+
+      <a
+        href="/Kalpesh-M-Resume.pdf"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn resume"
+      >
+        View Resume
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    min-height: 90vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 20px;
+    background: linear-gradient(135deg, #f8fafc, #eef2ff);
+  }
+
+  .hero-content {
+    max-width: 850px;
+    text-align: center;
+  }
+
+  .profile-photo-wrapper {
+    width: 150px;
+    height: 150px;
+    margin: 0 auto 28px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 5px solid white;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
+    background: white;
+  }
+
+  .profile-photo {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center top;
+  }
+
+  .hero-label {
+    margin-bottom: 12px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #6366f1;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -2px;
+    color: #111827;
+  }
+
+  h2 {
+    margin: 18px 0 8px;
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    font-weight: 600;
+    color: #374151;
+  }
+
+  .hero-tagline {
+    margin: 0 0 22px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #6366f1;
+  }
+
+  .hero-description {
+    max-width: 700px;
+    margin: 0 auto 32px;
+    font-size: 1.1rem;
+    line-height: 1.8;
+    color: #6b7280;
+  }
+
+  .hero-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    display: inline-block;
+    padding: 13px 22px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 600;
+    transition: all 0.25s ease;
+  }
+
+  .btn.primary {
+    background: #111827;
+    color: white;
+  }
+
+  .btn.primary:hover {
+    transform: translateY(-2px);
+    background: #1f2937;
+  }
+
+  .btn.secondary {
+    border: 1px solid #d1d5db;
+    background: white;
+    color: #111827;
+  }
+
+  .btn.secondary:hover {
+    transform: translateY(-2px);
+    border-color: #111827;
+  }
+
+  .btn.resume {
+    background: #6366f1;
+    color: white;
+  }
+
+  .btn.resume:hover {
+    transform: translateY(-2px);
+    background: #4f46e5;
+  }
+
+  @media (max-width: 600px) {
+    .hero {
+      min-height: 85vh;
+      padding: 60px 20px;
+    }
+
+    .profile-photo-wrapper {
+      width: 120px;
+      height: 120px;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      letter-spacing: -1px;
+    }
+
+    .hero-description {
+      font-size: 1rem;
+    }
+
+    .hero-buttons {
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .btn {
+      width: 100%;
+      max-width: 260px;
+      text-align: center;
+    }
+  }
+</style>

@@ -1,0 +1,277 @@
+---
+interface Props {
+	title: string;
+	description: string;
+	technologies: string[];
+	githubUrl: string;
+	demoUrl?: string;
+	status?: string;
+}
+
+const {
+	title,
+	description,
+	technologies,
+	githubUrl,
+	demoUrl,
+	status,
+} = Astro.props;
+---
+
+<article class="project-card">
+
+	<div class="project-top">
+
+		<div class="project-icon">
+			<span>&lt;/&gt;</span>
+		</div>
+
+		{
+			status && (
+				<span class="project-status">
+					{status}
+				</span>
+			)
+		}
+
+	</div>
+
+	<div class="project-content">
+
+		<h3>
+			{title}
+		</h3>
+
+		<p class="project-description">
+			{description}
+		</p>
+
+		<div class="technologies">
+
+			{
+				technologies.map((technology) => (
+					<span class="technology">
+						{technology}
+					</span>
+				))
+			}
+
+		</div>
+
+	</div>
+
+	<div class="project-links">
+
+		<a
+			href={githubUrl}
+			target="_blank"
+			rel="noopener noreferrer"
+			class="project-button primary"
+		>
+			View on GitHub
+			<span>↗</span>
+		</a>
+
+		{
+			demoUrl && (
+				<a
+					href={demoUrl}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="project-button secondary"
+				>
+					Live Demo
+					<span>↗</span>
+				</a>
+			)
+		}
+
+	</div>
+
+</article>
+
+<style>
+	.project-card {
+		display: flex;
+
+		flex-direction: column;
+
+		height: 100%;
+
+		padding: 30px;
+
+		background: #ffffff;
+
+		border: 1px solid #e5e7eb;
+
+		border-radius: 16px;
+
+		transition:
+			transform 0.25s ease,
+			box-shadow 0.25s ease,
+			border-color 0.25s ease;
+	}
+
+	.project-card:hover {
+		transform: translateY(-6px);
+
+		border-color: #bfdbfe;
+
+		box-shadow:
+			0 20px 40px rgba(0, 0, 0, 0.08);
+	}
+
+	.project-top {
+		display: flex;
+
+		align-items: center;
+
+		justify-content: space-between;
+
+		margin-bottom: 28px;
+	}
+
+	.project-icon {
+		width: 54px;
+		height: 54px;
+
+		display: flex;
+
+		align-items: center;
+		justify-content: center;
+
+		border-radius: 12px;
+
+		background: #eff6ff;
+
+		color: #2563eb;
+
+		font-size: 18px;
+
+		font-weight: 700;
+	}
+
+	.project-status {
+		padding: 6px 10px;
+
+		border-radius: 20px;
+
+		background: #ecfdf5;
+
+		color: #047857;
+
+		font-size: 12px;
+
+		font-weight: 600;
+	}
+
+	.project-content {
+		flex: 1;
+	}
+
+	.project-content h3 {
+		margin: 0 0 14px;
+
+		font-size: 24px;
+
+		color: #111827;
+	}
+
+	.project-description {
+		margin: 0 0 24px;
+
+		font-size: 16px;
+
+		line-height: 1.8;
+
+		color: #6b7280;
+	}
+
+	.technologies {
+		display: flex;
+
+		flex-wrap: wrap;
+
+		gap: 8px;
+
+		margin-bottom: 30px;
+	}
+
+	.technology {
+		padding: 7px 11px;
+
+		border-radius: 6px;
+
+		background: #f1f5f9;
+
+		color: #475569;
+
+		font-size: 13px;
+
+		font-weight: 500;
+	}
+
+	.project-links {
+		display: flex;
+
+		gap: 10px;
+
+		flex-wrap: wrap;
+	}
+
+	.project-button {
+		display: inline-flex;
+
+		align-items: center;
+
+		gap: 8px;
+
+		padding: 11px 16px;
+
+		border-radius: 8px;
+
+		font-size: 14px;
+
+		font-weight: 600;
+
+		text-decoration: none;
+
+		transition:
+			background 0.2s ease,
+			color 0.2s ease;
+	}
+
+	.project-button.primary {
+		background: #2563eb;
+
+		color: white;
+	}
+
+	.project-button.primary:hover {
+		background: #1d4ed8;
+	}
+
+	.project-button.secondary {
+		background: #ffffff;
+
+		border: 1px solid #d1d5db;
+
+		color: #374151;
+	}
+
+	.project-button.secondary:hover {
+		background: #f8fafc;
+	}
+
+	@media (max-width: 500px) {
+		.project-card {
+			padding: 24px;
+		}
+
+		.project-button {
+			width: 100%;
+
+			justify-content: center;
+		}
+	}
+</style>

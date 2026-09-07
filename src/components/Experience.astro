@@ -1,0 +1,314 @@
+---
+const experience = {
+	role: "Trainee Software Engineer",
+	company: "KNS Technology",
+	period: "2026 – Present",
+	description:
+		"Working on practical software engineering projects involving backend development, APIs, databases and application testing.",
+	responsibilities: [
+		"Working with backend applications and REST APIs.",
+		"Working with Python-based backend technologies and databases.",
+		"Testing and debugging APIs using Postman.",
+		"Working with PostgreSQL and understanding database-driven applications.",
+		"Learning vulnerability assessment and penetration testing (VAPT).",
+		"Continuously improving software engineering and development practices.",
+	],
+};
+---
+
+<section id="experience" class="experience">
+
+	<div class="experience-container">
+
+		<div class="section-heading">
+
+			<p class="eyebrow">
+				MY JOURNEY
+			</p>
+
+			<h2>
+				Experience
+			</h2>
+
+			<p class="section-description">
+				My professional experience and the technologies
+				I am working with as I continue to grow as a
+				software engineer.
+			</p>
+
+		</div>
+
+		<div class="experience-card">
+
+			<div class="experience-header">
+
+				<div>
+
+					<h3>
+						{experience.role}
+					</h3>
+
+					<p class="company">
+						{experience.company}
+					</p>
+
+				</div>
+
+				<span class="period">
+					{experience.period}
+				</span>
+
+			</div>
+
+			<p class="experience-description">
+				{experience.description}
+			</p>
+
+			<div class="responsibilities">
+
+				<h4>
+					What I Do
+				</h4>
+
+				<ul>
+
+					{
+						experience.responsibilities.map(
+							(responsibility) => (
+								<li>
+									<span class="bullet">
+										✓
+									</span>
+
+									<span>
+										{responsibility}
+									</span>
+								</li>
+							)
+						)
+					}
+
+				</ul>
+
+			</div>
+
+		</div>
+
+	</div>
+
+</section>
+
+<style>
+
+	.experience {
+		background: #f8fafc;
+	}
+
+	.experience-container {
+		max-width: 1100px;
+
+		margin: 0 auto;
+
+		padding: 100px 24px;
+	}
+
+	.section-heading {
+		max-width: 700px;
+
+		margin-bottom: 55px;
+	}
+
+	.eyebrow {
+		margin: 0 0 10px;
+
+		font-size: 14px;
+
+		font-weight: 700;
+
+		letter-spacing: 2px;
+
+		color: #2563eb;
+	}
+
+	.section-heading h2 {
+		margin: 0 0 18px;
+
+		font-size: clamp(36px, 5vw, 48px);
+
+		letter-spacing: -1px;
+
+		color: #111827;
+	}
+
+	.section-description {
+		margin: 0;
+
+		font-size: 17px;
+
+		line-height: 1.8;
+
+		color: #6b7280;
+	}
+
+	.experience-card {
+		padding: 40px;
+
+		background: #ffffff;
+
+		border: 1px solid #e5e7eb;
+
+		border-radius: 16px;
+
+		box-shadow:
+			0 10px 30px rgba(0, 0, 0, 0.04);
+	}
+
+	.experience-header {
+		display: flex;
+
+		align-items: flex-start;
+
+		justify-content: space-between;
+
+		gap: 30px;
+
+		padding-bottom: 25px;
+
+		border-bottom: 1px solid #e5e7eb;
+	}
+
+	.experience-header h3 {
+		margin: 0 0 8px;
+
+		font-size: 26px;
+
+		color: #111827;
+	}
+
+	.company {
+		margin: 0;
+
+		font-size: 17px;
+
+		font-weight: 600;
+
+		color: #2563eb;
+	}
+
+	.period {
+		padding: 8px 14px;
+
+		border-radius: 20px;
+
+		background: #eff6ff;
+
+		color: #1d4ed8;
+
+		font-size: 14px;
+
+		font-weight: 600;
+
+		white-space: nowrap;
+	}
+
+	.experience-description {
+		max-width: 800px;
+
+		margin: 25px 0;
+
+		font-size: 17px;
+
+		line-height: 1.8;
+
+		color: #4b5563;
+	}
+
+	.responsibilities h4 {
+		margin: 0 0 20px;
+
+		font-size: 18px;
+
+		color: #111827;
+	}
+
+	.responsibilities ul {
+		display: grid;
+
+		grid-template-columns: repeat(2, 1fr);
+
+		gap: 16px 30px;
+
+		margin: 0;
+
+		padding: 0;
+
+		list-style: none;
+	}
+
+	.responsibilities li {
+		display: flex;
+
+		align-items: flex-start;
+
+		gap: 12px;
+
+		font-size: 15px;
+
+		line-height: 1.6;
+
+		color: #4b5563;
+	}
+
+	.bullet {
+		display: flex;
+
+		flex-shrink: 0;
+
+		align-items: center;
+
+		justify-content: center;
+
+		width: 22px;
+
+		height: 22px;
+
+		border-radius: 50%;
+
+		background: #eff6ff;
+
+		color: #2563eb;
+
+		font-size: 12px;
+
+		font-weight: 700;
+	}
+
+	@media (max-width: 700px) {
+
+		.experience-container {
+			padding: 80px 24px;
+		}
+
+		.experience-card {
+			padding: 28px;
+		}
+
+		.experience-header {
+			flex-direction: column;
+		}
+
+		.period {
+			white-space: normal;
+		}
+
+		.responsibilities {
+			grid-template-columns: 1fr;
+		}
+
+		.responsibilities ul {
+			grid-template-columns: 1fr;
+		}
+
+	}
+
+</style>

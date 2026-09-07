@@ -1,0 +1,304 @@
+---
+const navItems = [
+	{ name: "About", href: "#about" },
+	{ name: "Skills", href: "#skills" },
+	{ name: "Projects", href: "#projects" },
+	{ name: "Experience", href: "#experience" },
+	{ name: "Contact", href: "#contact" },
+];
+---
+
+<header class="navbar">
+
+	<nav>
+
+		<a href="/" class="logo">
+			Kalpesh M
+		</a>
+
+		<div class="desktop-nav">
+
+			{
+				navItems.map((item) => (
+					<a href={item.href}>
+						{item.name}
+					</a>
+				))
+			}
+
+		</div>
+
+		<button
+			class="menu-button"
+			id="menu-button"
+			aria-label="Open navigation menu"
+			aria-expanded="false"
+		>
+			<span></span>
+			<span></span>
+			<span></span>
+		</button>
+
+	</nav>
+
+	<div class="mobile-nav" id="mobile-nav">
+
+		{
+			navItems.map((item) => (
+				<a href={item.href}>
+					{item.name}
+				</a>
+			))
+		}
+
+	</div>
+
+</header>
+
+<script>
+
+	const menuButton =
+		document.getElementById("menu-button");
+
+	const mobileNav =
+		document.getElementById("mobile-nav");
+
+	if (menuButton && mobileNav) {
+
+		menuButton.addEventListener("click", () => {
+
+			const isOpen =
+				mobileNav.classList.toggle("open");
+
+			menuButton.classList.toggle("active");
+
+			menuButton.setAttribute(
+				"aria-expanded",
+				String(isOpen)
+			);
+
+		});
+
+		const mobileLinks =
+			mobileNav.querySelectorAll("a");
+
+		mobileLinks.forEach((link) => {
+
+			link.addEventListener("click", () => {
+
+				mobileNav.classList.remove("open");
+
+				menuButton.classList.remove("active");
+
+				menuButton.setAttribute(
+					"aria-expanded",
+					"false"
+				);
+
+			});
+
+		});
+
+	}
+
+</script>
+
+<style>
+
+	.navbar {
+		position: sticky;
+
+		top: 0;
+
+		z-index: 1000;
+
+		background: rgba(255, 255, 255, 0.95);
+
+		backdrop-filter: blur(10px);
+
+		border-bottom: 1px solid #e5e7eb;
+	}
+
+	nav {
+		max-width: 1100px;
+
+		margin: 0 auto;
+
+		padding: 20px 24px;
+
+		display: flex;
+
+		align-items: center;
+
+		justify-content: space-between;
+	}
+
+	.logo {
+		font-size: 22px;
+
+		font-weight: 700;
+
+		color: #111827;
+
+		text-decoration: none;
+	}
+
+	.desktop-nav {
+		display: flex;
+
+		align-items: center;
+
+		gap: 28px;
+	}
+
+	.desktop-nav a {
+		position: relative;
+
+		color: #4b5563;
+
+		font-size: 15px;
+
+		font-weight: 500;
+
+		text-decoration: none;
+
+		transition:
+			color 0.2s ease;
+	}
+
+	.desktop-nav a:hover {
+		color: #2563eb;
+	}
+
+	.desktop-nav a::after {
+		content: "";
+
+		position: absolute;
+
+		left: 0;
+
+		bottom: -7px;
+
+		width: 0;
+
+		height: 2px;
+
+		background: #2563eb;
+
+		transition:
+			width 0.2s ease;
+	}
+
+	.desktop-nav a:hover::after {
+		width: 100%;
+	}
+
+	.menu-button {
+		display: none;
+
+		width: 42px;
+
+		height: 42px;
+
+		padding: 8px;
+
+		border: 1px solid #e5e7eb;
+
+		border-radius: 8px;
+
+		background: white;
+
+		cursor: pointer;
+	}
+
+	.menu-button span {
+		display: block;
+
+		width: 22px;
+
+		height: 2px;
+
+		margin: 5px auto;
+
+		background: #111827;
+
+		transition:
+			transform 0.25s ease,
+			opacity 0.25s ease;
+	}
+
+	.mobile-nav {
+		display: none;
+	}
+
+	@media (max-width: 700px) {
+
+		nav {
+			padding: 16px 20px;
+		}
+
+		.desktop-nav {
+			display: none;
+		}
+
+		.menu-button {
+			display: block;
+		}
+
+		.mobile-nav {
+			display: none;
+
+			flex-direction: column;
+
+			border-top: 1px solid #e5e7eb;
+
+			background: white;
+		}
+
+		.mobile-nav.open {
+			display: flex;
+		}
+
+		.mobile-nav a {
+			padding: 17px 24px;
+
+			color: #374151;
+
+			font-size: 16px;
+
+			font-weight: 500;
+
+			text-decoration: none;
+
+			border-bottom: 1px solid #f3f4f6;
+
+			transition:
+				background 0.2s ease,
+				color 0.2s ease;
+		}
+
+		.mobile-nav a:hover {
+			background: #f8fafc;
+
+			color: #2563eb;
+		}
+
+		.menu-button.active span:nth-child(1) {
+			transform:
+				translateY(7px)
+				rotate(45deg);
+		}
+
+		.menu-button.active span:nth-child(2) {
+			opacity: 0;
+		}
+
+		.menu-button.active span:nth-child(3) {
+			transform:
+				translateY(-7px)
+				rotate(-45deg);
+		}
+
+	}
+
+</style>

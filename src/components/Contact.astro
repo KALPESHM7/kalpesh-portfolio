@@ -1,0 +1,171 @@
+---
+const contact = {
+  email: "kalpeshm2203@gmail.com",
+  linkedin: "https://www.linkedin.com/in/kalpeshm22/",
+  github: "https://github.com/KALPESHM7",
+};
+---
+
+<section id="contact" class="contact">
+  <div class="contact-container">
+    <div class="section-heading">
+      <p class="section-label">Get In Touch</p>
+      <h2>Let's Connect</h2>
+      <p>
+        I'm always open to discussing software development, AI, data science,
+        projects, and new opportunities.
+      </p>
+    </div>
+
+    <div class="contact-grid">
+      <a
+        href={`mailto:${contact.email}`}
+        class="contact-card"
+      >
+        <div class="contact-icon">✉</div>
+
+        <div>
+          <h3>Email</h3>
+          <p>{contact.email}</p>
+        </div>
+      </a>
+
+      <a
+        href={contact.linkedin}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="contact-card"
+      >
+        <div class="contact-icon">in</div>
+
+        <div>
+          <h3>LinkedIn</h3>
+          <p>Connect with me on LinkedIn</p>
+        </div>
+      </a>
+
+      <a
+        href={contact.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="contact-card"
+      >
+        <div class="contact-icon">GH</div>
+
+        <div>
+          <h3>GitHub</h3>
+          <p>View my projects and code</p>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .contact {
+    padding: 100px 20px;
+    background: #f8fafc;
+  }
+
+  .contact-container {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-heading {
+    max-width: 700px;
+    margin: 0 auto 50px;
+    text-align: center;
+  }
+
+  .section-label {
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #6366f1;
+  }
+
+  .section-heading h2 {
+    margin: 0 0 16px;
+    font-size: clamp(2rem, 5vw, 3rem);
+    color: #111827;
+  }
+
+  .section-heading p {
+    margin: 0;
+    line-height: 1.7;
+    color: #6b7280;
+  }
+
+  .contact-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .contact-card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 25px;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    background: white;
+    color: inherit;
+    text-decoration: none;
+    transition: all 0.25s ease;
+  }
+
+  .contact-card:hover {
+    transform: translateY(-5px);
+    border-color: #6366f1;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  }
+
+  .contact-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: #eef2ff;
+    color: #4f46e5;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  .contact-card h3 {
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+    color: #111827;
+  }
+
+  .contact-card p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #6b7280;
+    word-break: break-word;
+  }
+
+  @media (max-width: 800px) {
+    .contact-grid {
+      grid-template-columns: 1fr;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+  }
+
+  @media (max-width: 500px) {
+    .contact {
+      padding: 70px 20px;
+    }
+
+    .contact-card {
+      padding: 20px;
+    }
+  }
+</style>

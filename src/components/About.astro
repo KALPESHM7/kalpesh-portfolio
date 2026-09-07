@@ -1,0 +1,206 @@
+---
+const aboutText =
+	"I'm a Trainee Software Engineer who enjoys building practical software and learning how real-world applications work.";
+
+const secondParagraph =
+	"My current focus is backend development, REST APIs, databases and Python-based technologies. I enjoy taking an idea, turning it into a working application and continuously improving the way I build software.";
+
+const thirdParagraph =
+	"Alongside software engineering, I have a strong interest in Artificial Intelligence, Machine Learning and data-driven applications. I'm continuously exploring new technologies and building projects to strengthen my practical skills.";
+---
+
+<section class="about" id="about">
+	<div class="about-container">
+
+		<div class="section-heading">
+			<p class="eyebrow">GET TO KNOW ME</p>
+
+			<h2>About Me</h2>
+		</div>
+
+		<div class="about-content">
+
+			<div class="about-text">
+
+				<p>
+					{aboutText}
+				</p>
+
+				<p>
+					{secondParagraph}
+				</p>
+
+				<p>
+					{thirdParagraph}
+				</p>
+
+			</div>
+
+			<div class="about-highlights">
+
+				<div class="highlight-card">
+					<div class="highlight-number">01</div>
+
+					<h3>Backend Development</h3>
+
+					<p>
+						Building APIs and backend applications using
+						Python and FastAPI.
+					</p>
+				</div>
+
+				<div class="highlight-card">
+					<div class="highlight-number">02</div>
+
+					<h3>Problem Solving</h3>
+
+					<p>
+						Breaking problems into smaller pieces and
+						turning ideas into practical solutions.
+					</p>
+				</div>
+
+				<div class="highlight-card">
+					<div class="highlight-number">03</div>
+
+					<h3>Continuous Learning</h3>
+
+					<p>
+						Learning new technologies through projects
+						and hands-on development.
+					</p>
+				</div>
+
+			</div>
+
+		</div>
+
+	</div>
+</section>
+
+<style>
+	.about {
+		background: #ffffff;
+	}
+
+	.about-container {
+		max-width: 1100px;
+		margin: 0 auto;
+		padding: 100px 24px;
+	}
+
+	.section-heading {
+		margin-bottom: 50px;
+	}
+
+	.eyebrow {
+		margin: 0 0 10px;
+
+		font-size: 14px;
+		font-weight: 700;
+
+		letter-spacing: 2px;
+
+		color: #2563eb;
+	}
+
+	.section-heading h2 {
+		margin: 0;
+
+		font-size: clamp(36px, 5vw, 48px);
+
+		letter-spacing: -1px;
+
+		color: #111827;
+	}
+
+	.about-content {
+		display: grid;
+
+		grid-template-columns: 1fr 1fr;
+
+		gap: 70px;
+
+		align-items: start;
+	}
+
+	.about-text p {
+		margin: 0 0 22px;
+
+		font-size: 17px;
+
+		line-height: 1.9;
+
+		color: #6b7280;
+	}
+
+	.about-highlights {
+		display: grid;
+
+		gap: 18px;
+	}
+
+	.highlight-card {
+		padding: 24px;
+
+		background: #f8fafc;
+
+		border: 1px solid #e5e7eb;
+
+		border-radius: 12px;
+
+		transition:
+			transform 0.2s ease,
+			box-shadow 0.2s ease,
+			border-color 0.2s ease;
+	}
+
+	.highlight-card:hover {
+		transform: translateY(-4px);
+
+		border-color: #bfdbfe;
+
+		box-shadow:
+			0 12px 30px rgba(0, 0, 0, 0.06);
+	}
+
+	.highlight-number {
+		margin-bottom: 12px;
+
+		font-size: 13px;
+
+		font-weight: 700;
+
+		color: #2563eb;
+	}
+
+	.highlight-card h3 {
+		margin: 0 0 8px;
+
+		font-size: 19px;
+
+		color: #111827;
+	}
+
+	.highlight-card p {
+		margin: 0;
+
+		font-size: 15px;
+
+		line-height: 1.7;
+
+		color: #6b7280;
+	}
+
+	@media (max-width: 800px) {
+		.about-container {
+			padding: 80px 24px;
+		}
+
+		.about-content {
+			grid-template-columns: 1fr;
+
+			gap: 40px;
+		}
+	}
+</style>

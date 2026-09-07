@@ -1,0 +1,281 @@
+---
+const skillCategories = [
+	{
+		title: "Programming",
+		icon: "01",
+		skills: [
+			"Python",
+			"SQL",
+		],
+	},
+
+	{
+		title: "Backend Development",
+		icon: "02",
+		skills: [
+			"FastAPI",
+			"Flask",
+			"REST APIs",
+		],
+	},
+
+	{
+		title: "Databases",
+		icon: "03",
+		skills: [
+			"PostgreSQL",
+			"MySQL",
+			"SQLAlchemy",
+			"Alembic",
+		],
+	},
+
+	{
+		title: "Tools & Development",
+		icon: "04",
+		skills: [
+			"Git",
+			"GitHub",
+			"Docker",
+			"Postman",
+			"VS Code",
+		],
+	},
+];
+---
+
+<section id="skills" class="skills">
+
+	<div class="skills-container">
+
+		<div class="section-heading">
+
+			<p class="eyebrow">
+				WHAT I WORK WITH
+			</p>
+
+			<h2>
+				Technical Skills
+			</h2>
+
+			<p class="section-description">
+				Technologies and tools I use while building
+				backend applications, APIs and practical
+				software solutions.
+			</p>
+
+		</div>
+
+		<div class="skills-grid">
+
+			{
+				skillCategories.map((category) => (
+
+					<div class="skill-card">
+
+						<div class="skill-header">
+
+							<span class="skill-number">
+								{category.icon}
+							</span>
+
+							<h3>
+								{category.title}
+							</h3>
+
+						</div>
+
+						<div class="skill-list">
+
+							{
+								category.skills.map(
+									(skill) => (
+
+										<span class="skill-item">
+											{skill}
+										</span>
+
+									)
+								)
+							}
+
+						</div>
+
+					</div>
+
+				))
+			}
+
+		</div>
+
+	</div>
+
+</section>
+
+<style>
+
+	.skills {
+		background: #f8fafc;
+	}
+
+	.skills-container {
+		max-width: 1100px;
+
+		margin: 0 auto;
+
+		padding: 100px 24px;
+	}
+
+	.section-heading {
+		max-width: 700px;
+
+		margin-bottom: 55px;
+	}
+
+	.eyebrow {
+		margin: 0 0 10px;
+
+		font-size: 14px;
+
+		font-weight: 700;
+
+		letter-spacing: 2px;
+
+		color: #2563eb;
+	}
+
+	.section-heading h2 {
+		margin: 0 0 18px;
+
+		font-size: clamp(36px, 5vw, 48px);
+
+		letter-spacing: -1px;
+
+		color: #111827;
+	}
+
+	.section-description {
+		margin: 0;
+
+		font-size: 17px;
+
+		line-height: 1.8;
+
+		color: #6b7280;
+	}
+
+	.skills-grid {
+		display: grid;
+
+		grid-template-columns:
+			repeat(2, 1fr);
+
+		gap: 22px;
+	}
+
+	.skill-card {
+		padding: 30px;
+
+		background: #ffffff;
+
+		border: 1px solid #e5e7eb;
+
+		border-radius: 16px;
+
+		transition:
+			transform 0.25s ease,
+			box-shadow 0.25s ease;
+	}
+
+	.skill-card:hover {
+		transform: translateY(-5px);
+
+		box-shadow:
+			0 15px 35px rgba(0, 0, 0, 0.07);
+	}
+
+	.skill-header {
+		display: flex;
+
+		align-items: center;
+
+		gap: 15px;
+
+		margin-bottom: 25px;
+	}
+
+	.skill-number {
+		display: flex;
+
+		align-items: center;
+
+		justify-content: center;
+
+		width: 42px;
+
+		height: 42px;
+
+		border-radius: 10px;
+
+		background: #eff6ff;
+
+		color: #2563eb;
+
+		font-size: 13px;
+
+		font-weight: 700;
+	}
+
+	.skill-header h3 {
+		margin: 0;
+
+		font-size: 20px;
+
+		color: #111827;
+	}
+
+	.skill-list {
+		display: flex;
+
+		flex-wrap: wrap;
+
+		gap: 10px;
+	}
+
+	.skill-item {
+		padding: 9px 13px;
+
+		border-radius: 7px;
+
+		background: #f1f5f9;
+
+		color: #475569;
+
+		font-size: 14px;
+
+		font-weight: 500;
+
+		transition:
+			background 0.2s ease,
+			color 0.2s ease;
+	}
+
+	.skill-item:hover {
+		background: #dbeafe;
+
+		color: #1d4ed8;
+	}
+
+	@media (max-width: 700px) {
+
+		.skills-container {
+			padding: 80px 24px;
+		}
+
+		.skills-grid {
+			grid-template-columns: 1fr;
+		}
+
+	}
+
+</style>

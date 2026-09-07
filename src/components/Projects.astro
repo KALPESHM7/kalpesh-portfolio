@@ -1,0 +1,142 @@
+---
+import ProjectCard from "./ProjectCard.astro";
+
+const projects = [
+	{
+		title: "To-Do List Application",
+		description:
+			"A full-stack To-Do List application built with FastAPI, PostgreSQL and Docker. The application includes authentication, task management, database integration and a structured backend architecture.",
+
+		technologies: [
+			"Python",
+			"FastAPI",
+			"PostgreSQL",
+			"SQLAlchemy",
+			"Alembic",
+			"Docker",
+			"REST API",
+		],
+
+		githubUrl:
+			"https://github.com/KALPESHM7/fastapi-todo-app",
+
+        demoUrl:
+			"https://fastapi-todo-app-67ce.onrender.com/",
+
+
+		status: "Completed",
+	},
+];
+---
+
+<section class="projects" id="projects">
+
+	<div class="projects-container">
+
+		<div class="section-heading">
+
+			<p class="eyebrow">
+				MY WORK
+			</p>
+
+			<h2>
+				Projects
+			</h2>
+
+			<p class="section-description">
+				A collection of projects I have built while learning
+				and developing my software engineering skills.
+			</p>
+
+		</div>
+
+		<div class="project-grid">
+
+			{
+				projects.map((project) => (
+					<ProjectCard
+						title={project.title}
+						description={project.description}
+						technologies={project.technologies}
+						githubUrl={project.githubUrl}
+                        demoUrl={project.demoUrl}
+						status={project.status}
+					/>
+				))
+			}
+
+		</div>
+
+	</div>
+
+</section>
+
+<style>
+	.projects {
+		background: #ffffff;
+	}
+
+	.projects-container {
+		max-width: 1100px;
+
+		margin: 0 auto;
+
+		padding: 100px 24px;
+	}
+
+	.section-heading {
+		max-width: 700px;
+
+		margin-bottom: 55px;
+	}
+
+	.eyebrow {
+		margin: 0 0 10px;
+
+		font-size: 14px;
+
+		font-weight: 700;
+
+		letter-spacing: 2px;
+
+		color: #2563eb;
+	}
+
+	.section-heading h2 {
+		margin: 0 0 18px;
+
+		font-size: clamp(36px, 5vw, 48px);
+
+		letter-spacing: -1px;
+
+		color: #111827;
+	}
+
+	.section-description {
+		margin: 0;
+
+		font-size: 17px;
+
+		line-height: 1.8;
+
+		color: #6b7280;
+	}
+
+	.project-grid {
+		display: grid;
+
+		grid-template-columns: repeat(2, 1fr);
+
+		gap: 25px;
+	}
+
+	@media (max-width: 800px) {
+		.projects-container {
+			padding: 80px 24px;
+		}
+
+		.project-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
