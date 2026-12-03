@@ -1,0 +1,173 @@
+---
+import { isAdmin, isAuthConfigured } from "../../lib/server/auth";
+
+export const prerender = false;
+
+if (isAdmin(Astro.cookies)) {
+	return Astro.redirect("/admin/learning-logs");
+}
+
+const failed = Astro.url.searchParams.has("error");
+const configured = isAuthConfigured();
+Astro.response.headers.set("Cache-Control", "no-store");
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Admin sign in</title>
+	</head>
+	<body>
+		<main>
+			<form method="post" action="/api/admin/login">
+				<p class="eyebrow">ADMIN</p>
+				<h1>Sign in</h1>
+				{!configured && (
+					<p class="error">ADMIN_PASSWORD is not set (or is shorter than 12 characters). Add it to .env locally or to Vercel's environment variables.</p>
+				)}
+				{failed && <p class="error">Wrong password.</p>}
+				<label for="password">Password</label>
+				<div class="password-field">
+					<input id="password" name="password" type="password" autocomplete="current-password" required autofocus />
+					<button type="button" class="eye" id="toggle-password" aria-label="Show password" aria-pressed="false" title="Show password">
+						<svg class="icon-show" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" /><circle cx="12" cy="12" r="3" /></svg>
+						<svg class="icon-hide" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.1 10.1 0 0 1 12 19c-7 0-11-7-11-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
+					</button>
+				</div>
+				<button type="submit">Sign in</button>
+				<a href="/">← Back to site</a>
+			</form>
+		</main>
+	</body>
+</html>
+
+<script>
+	const input = document.getElementById("password") as HTMLInputElement;
+	const toggle = document.getElementById("toggle-password") as HTMLButtonElement;
+	toggle.addEventListener("click", () => {
+		const show = input.type === "password";
+		input.type = show ? "text" : "password";
+		const label = show ? "Hide password" : "Show password";
+		toggle.setAttribute("aria-pressed", String(show));
+		toggle.setAttribute("aria-label", label);
+		toggle.title = label;
+		input.focus();
+	});
+	// Never submit with the password left visible in the field.
+	input.form?.addEventListener("submit", () => (input.type = "password"));
+</script>
+
+<style>
+	.password-field {
+		position: relative;
+		display: flex;
+	}
+	.password-field input {
+		flex: 1;
+		padding-right: 44px;
+	}
+	.eye {
+		position: absolute;
+		top: 50%;
+		right: 6px;
+		transform: translateY(-50%);
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		padding: 0;
+		border: none;
+		border-radius: 6px;
+		background: transparent;
+		color: #6b7280;
+	}
+	.eye:hover {
+		background: #f1f5f9;
+		color: #111827;
+	}
+	.eye .icon-hide,
+	.eye[aria-pressed="true"] .icon-show {
+		display: none;
+	}
+	.eye[aria-pressed="true"] .icon-hide {
+		display: block;
+	}
+	body {
+		margin: 0;
+		font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+		background: #f8fafc;
+		color: #111827;
+	}
+	main {
+		min-height: 100vh;
+		display: grid;
+		place-items: center;
+		padding: 24px;
+	}
+	form {
+		width: 100%;
+		max-width: 380px;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		padding: 32px;
+		background: white;
+		border: 1px solid #e5e7eb;
+		border-radius: 16px;
+	}
+	.eyebrow {
+		margin: 0;
+		font-size: 13px;
+		font-weight: 700;
+		letter-spacing: 2px;
+		color: #2563eb;
+	}
+	h1 {
+		margin: 0 0 8px;
+	}
+	label {
+		font-size: 14px;
+		font-weight: 600;
+		color: #374151;
+	}
+	input {
+		padding: 11px 12px;
+		border: 1px solid #d1d5db;
+		border-radius: 8px;
+		font: inherit;
+	}
+	input:focus {
+		outline: 2px solid #bfdbfe;
+		border-color: #2563eb;
+	}
+	button {
+		padding: 12px;
+		border: none;
+		border-radius: 8px;
+		background: #2563eb;
+		color: white;
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	button:hover {
+		background: #1d4ed8;
+	}
+	a {
+		color: #6b7280;
+		font-size: 14px;
+		text-decoration: none;
+		text-align: center;
+	}
+	.error {
+		margin: 0;
+		padding: 10px 12px;
+		border-radius: 8px;
+		background: #fef2f2;
+		color: #b91c1c;
+		font-size: 14px;
+	}
+</style>

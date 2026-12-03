@@ -1,0 +1,617 @@
+---
+// Public, read-only. Entries are loaded in the browser from GET /api/logs,
+// so the rest of the portfolio stays a static page.
+---
+
+<section class="learning-logs" id="learning-logs">
+	<div class="ll-container">
+		<div class="ll-heading">
+			<p class="ll-eyebrow">WHAT I'M LEARNING</p>
+			<h2>Learning Logs</h2>
+			<p class="ll-description">
+				Short notes on the topics I study: five key takeaways from each, the
+				terms worth remembering, and weekly and monthly recaps.
+			</p>
+		</div>
+
+		<div class="ll-filters" id="ll-filters" role="toolbar" aria-label="Filter learning logs"></div>
+
+		<p class="ll-status" id="ll-status" aria-live="polite">Loading learning logs…</p>
+
+		{[
+			{ id: "ll-recaps", title: "Recaps" },
+			{ id: "ll-daily", title: "Daily Logs" },
+		].map(({ id, title }) => (
+			<div class="ll-row" id={`${id}-wrap`} hidden>
+				<div class="ll-row-head">
+					<h3 class="ll-subheading">{title}</h3>
+					<div class="ll-arrows">
+						<button type="button" class="ll-arrow" data-track={id} data-dir="-1" aria-label={`Previous ${title.toLowerCase()}`}>
+							<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+						</button>
+						<button type="button" class="ll-arrow" data-track={id} data-dir="1" aria-label={`Next ${title.toLowerCase()}`}>
+							<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6" /></svg>
+						</button>
+					</div>
+				</div>
+				<div class="ll-track" id={id} tabindex="0" aria-label={title}></div>
+			</div>
+		))}
+	</div>
+</section>
+
+<script>
+	import {
+		LOG_TYPE_LABELS,
+		RECAP_TYPES,
+		TAKEAWAY_LABELS,
+		isHttpUrl,
+		type LearningLog,
+	} from "../lib/learning-logs";
+
+	// Each row slides sideways; the first few cards load, and a "View all" card at the end shows the rest.
+	const RECAP_LIMIT = 5;
+	const LOG_LIMIT = 5;
+	const MAX_TAG_CHIPS = 8;
+	const TAKEAWAYS_SHOWN = 2;
+
+	const filtersEl = document.getElementById("ll-filters")!;
+	const statusEl = document.getElementById("ll-status")!;
+	const recapsWrap = document.getElementById("ll-recaps-wrap")!;
+	const recapsEl = document.getElementById("ll-recaps")!;
+	const dailyWrap = document.getElementById("ll-daily-wrap")!;
+	const dailyEl = document.getElementById("ll-daily")!;
+
+	let logs: LearningLog[] = [];
+	let filter = "all"; // "all" | "recaps" | "tag:<name>"
+	let expanded = false;
+
+	// All text goes through textContent, never innerHTML.
+	function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) {
+		const node = document.createElement(tag);
+		if (className) node.className = className;
+		if (text !== undefined) node.textContent = text;
+		return node;
+	}
+
+	function formatDate(value: string) {
+		return new Date(`${value}T00:00:00`).toLocaleDateString("en-GB", {
+			day: "numeric",
+			month: "short",
+			year: "numeric",
+		});
+	}
+
+	const isRecap = (log: LearningLog) => RECAP_TYPES.includes(log.log_type);
+
+	// ---------- filters ----------
+
+	function renderFilters() {
+		const counts = new Map<string, number>();
+		logs.forEach((log) => log.tags.forEach((tag) => counts.set(tag, (counts.get(tag) ?? 0) + 1)));
+		const tags = [...counts.entries()]
+			.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+			.slice(0, MAX_TAG_CHIPS)
+			.map(([tag]) => tag);
+
+		const chips: [string, string][] = [["all", "All"]];
+		if (logs.some(isRecap)) chips.push(["recaps", "Recaps"]);
+		tags.forEach((tag) => chips.push([`tag:${tag}`, tag]));
+
+		filtersEl.replaceChildren(
+			...chips.map(([value, label]) => {
+				const chip = el("button", "ll-chip", label);
+				chip.type = "button";
+				chip.setAttribute("aria-pressed", String(filter === value));
+				chip.addEventListener("click", () => {
+					filter = value;
+					expanded = false;
+					render();
+				});
+				return chip;
+			}),
+		);
+	}
+
+	function matches(log: LearningLog) {
+		if (filter === "recaps") return isRecap(log);
+		if (filter.startsWith("tag:")) return log.tags.includes(filter.slice(4));
+		return true;
+	}
+
+	// ---------- cards ----------
+
+	function card(log: LearningLog) {
+		const article = el("article", isRecap(log) ? "ll-card ll-card-recap" : "ll-card");
+
+		const top = el("div", "ll-card-top");
+		top.append(el("span", `ll-badge ll-badge-${log.log_type}`, LOG_TYPE_LABELS[log.log_type]));
+		const time = el("time", "ll-date", formatDate(log.log_date));
+		time.dateTime = log.log_date;
+		top.append(time);
+		article.append(top, el("h4", "ll-title", log.title));
+
+		if (log.source) {
+			const source = el("p", "ll-source");
+			if (isHttpUrl(log.source)) {
+				const link = el("a", undefined, `${new URL(log.source).hostname.replace(/^www\./, "")} ↗`);
+				link.href = log.source;
+				link.target = "_blank";
+				link.rel = "noopener noreferrer";
+				source.append("Source: ", link);
+			} else {
+				source.textContent = `Source: ${log.source}`;
+			}
+			article.append(source);
+		}
+
+		if (log.image_url && isHttpUrl(log.image_url)) {
+			const img = el("img", "ll-image");
+			img.src = log.image_url;
+			img.alt = `Illustration for ${log.title}`;
+			img.loading = "lazy";
+			img.decoding = "async";
+			article.append(img);
+		}
+
+		// First takeaways always visible; the rest behind a toggle to keep cards short.
+		const takeaway = (text: string, i: number) => {
+			const item = el("li");
+			item.append(el("span", "ll-takeaway-label", TAKEAWAY_LABELS[i] ?? `Point ${i + 1}`), el("span", undefined, text));
+			return item;
+		};
+		const first = el("ol", "ll-takeaways");
+		first.append(...log.takeaways.slice(0, TAKEAWAYS_SHOWN).map(takeaway));
+		article.append(first);
+		const rest = log.takeaways.slice(TAKEAWAYS_SHOWN);
+		if (rest.length) {
+			const more = el("details", "ll-more-takeaways");
+			const list = el("ol", "ll-takeaways");
+			list.start = TAKEAWAYS_SHOWN + 1;
+			list.append(...rest.map((text, i) => takeaway(text, i + TAKEAWAYS_SHOWN)));
+			const summary = el("summary", undefined, `Show all ${log.takeaways.length} takeaways`);
+			more.addEventListener("toggle", () => {
+				summary.textContent = more.open ? "Show fewer" : `Show all ${log.takeaways.length} takeaways`;
+			});
+			more.append(summary, list);
+			article.append(more);
+		}
+
+		if (log.tech_terms.length) {
+			const terms = el("div", "ll-terms");
+			log.tech_terms.forEach(({ term, meaning }) => {
+				// A button so the meaning also shows on keyboard focus and on tap (mobile).
+				const chip = el("button", "ll-term", term);
+				chip.type = "button";
+				chip.setAttribute("aria-label", `${term}: ${meaning}`);
+				chip.append(el("span", "ll-tip", meaning));
+				terms.append(chip);
+			});
+			article.append(terms);
+		}
+
+		if (log.tags.length) {
+			const tags = el("div", "ll-tags");
+			log.tags.forEach((tag) => tags.append(el("span", "ll-tag", `#${tag}`)));
+			article.append(tags);
+		}
+
+		if (log.notes) {
+			const details = el("details", "ll-notes");
+			details.append(el("summary", undefined, "My notes"), el("p", undefined, log.notes));
+			article.append(details);
+		}
+
+		return article;
+	}
+
+	// ---------- render ----------
+
+	function render() {
+		renderFilters();
+		const visible = logs.filter(matches);
+		const recaps = visible.filter(isRecap);
+		const daily = visible.filter((log) => !isRecap(log));
+
+		fillTrack(recapsWrap, recapsEl, recaps, RECAP_LIMIT);
+		fillTrack(dailyWrap, dailyEl, daily, LOG_LIMIT);
+
+		statusEl.hidden = visible.length > 0;
+		if (!visible.length) statusEl.textContent = logs.length ? "No entries match this filter." : "First entries coming soon.";
+	}
+
+	// ---------- sliders ----------
+
+	function fillTrack(wrap: HTMLElement, track: HTMLElement, items: LearningLog[], limit: number) {
+		wrap.hidden = !items.length;
+		const shown = expanded ? items : items.slice(0, limit);
+		const cards: HTMLElement[] = shown.map(card);
+		const remaining = items.length - shown.length;
+		if (remaining > 0) {
+			const more = el("button", "ll-card ll-view-all");
+			more.type = "button";
+			more.append(el("span", "ll-view-all-count", `+${remaining}`), el("span", undefined, "View all →"));
+			more.addEventListener("click", () => {
+				expanded = true;
+				const position = track.scrollLeft;
+				render();
+				track.scrollLeft = position; // keep the reader where they were
+			});
+			cards.push(more);
+		}
+		track.replaceChildren(...cards);
+		track.scrollLeft = 0;
+		updateArrows(track);
+	}
+
+	function updateArrows(track: HTMLElement) {
+		const max = track.scrollWidth - track.clientWidth;
+		document.querySelectorAll<HTMLButtonElement>(`.ll-arrow[data-track="${track.id}"]`).forEach((button) => {
+			const forward = button.dataset.dir === "1";
+			button.disabled = forward ? track.scrollLeft >= max - 2 : track.scrollLeft <= 2;
+			button.parentElement!.hidden = max <= 2; // everything fits: no arrows needed
+		});
+	}
+
+	document.querySelectorAll<HTMLButtonElement>(".ll-arrow").forEach((button) => {
+		const track = document.getElementById(button.dataset.track!)!;
+		button.addEventListener("click", () => {
+			const step = track.clientWidth * 0.9 * Number(button.dataset.dir);
+			track.scrollBy({ left: step, behavior: "smooth" });
+		});
+	});
+
+	[recapsEl, dailyEl].forEach((track) => {
+		track.addEventListener("scroll", () => updateArrows(track), { passive: true });
+		track.addEventListener("keydown", (event) => {
+			if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+			event.preventDefault();
+			track.scrollBy({ left: (event.key === "ArrowRight" ? 1 : -1) * track.clientWidth * 0.9, behavior: "smooth" });
+		});
+	});
+	window.addEventListener("resize", () => [recapsEl, dailyEl].forEach(updateArrows));
+
+	async function load() {
+		try {
+			const response = await fetch("/api/logs");
+			if (!response.ok) throw new Error(String(response.status));
+			logs = (await response.json() as LearningLog[]).sort(
+				(a, b) => b.log_date.localeCompare(a.log_date) || b.created_at.localeCompare(a.created_at),
+			);
+			render();
+		} catch {
+			statusEl.textContent = "Learning logs couldn't be loaded right now. Please try again later.";
+		}
+	}
+
+	load();
+</script>
+
+<style is:global>
+	.learning-logs {
+		background: #f8fafc;
+	}
+	.ll-container {
+		max-width: 1100px;
+		margin: 0 auto;
+		padding: 100px 24px;
+	}
+	.ll-heading {
+		max-width: 700px;
+		margin-bottom: 36px;
+	}
+	.ll-eyebrow {
+		margin: 0 0 10px;
+		font-size: 14px;
+		font-weight: 700;
+		letter-spacing: 2px;
+		color: #2563eb;
+	}
+	.ll-heading h2 {
+		margin: 0 0 18px;
+		font-size: clamp(36px, 5vw, 48px);
+		letter-spacing: -1px;
+		color: #111827;
+	}
+	.ll-description {
+		margin: 0;
+		font-size: 17px;
+		line-height: 1.8;
+		color: #6b7280;
+	}
+	.ll-filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-bottom: 32px;
+	}
+	.ll-chip {
+		padding: 8px 14px;
+		border: 1px solid #d1d5db;
+		border-radius: 999px;
+		background: white;
+		color: #374151;
+		font: inherit;
+		font-size: 14px;
+		font-weight: 500;
+		cursor: pointer;
+		transition: all 0.2s ease;
+	}
+	.ll-chip:hover {
+		border-color: #2563eb;
+		color: #2563eb;
+	}
+	.ll-chip[aria-pressed="true"] {
+		border-color: #2563eb;
+		background: #2563eb;
+		color: white;
+	}
+	.ll-status {
+		color: #6b7280;
+	}
+	/* ---- sliders: one row per section, cards slide sideways ---- */
+	.ll-row {
+		margin-bottom: 40px;
+	}
+	.ll-row-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 14px;
+	}
+	.ll-subheading {
+		margin: 0;
+		font-size: 20px;
+		color: #111827;
+	}
+	.ll-arrows {
+		display: flex;
+		gap: 8px;
+	}
+	.ll-arrows[hidden] {
+		display: none;
+	}
+	.ll-arrow {
+		display: grid;
+		place-items: center;
+		width: 38px;
+		height: 38px;
+		padding: 0;
+		border: 1px solid #d1d5db;
+		border-radius: 50%;
+		background: white;
+		color: #374151;
+		cursor: pointer;
+		transition: all 0.2s ease;
+	}
+	.ll-arrow:hover:not(:disabled) {
+		border-color: #2563eb;
+		color: #2563eb;
+	}
+	.ll-arrow:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+	.ll-track {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: calc((100% - 40px) / 3); /* 3 cards visible on desktop */
+		gap: 20px;
+		align-items: start;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scroll-padding: 0 4px;
+		padding: 4px 4px 12px;
+		margin: -4px -4px 0;
+		scrollbar-width: none;
+	}
+	.ll-track::-webkit-scrollbar {
+		display: none;
+	}
+	.ll-track:focus-visible {
+		outline: 2px solid #bfdbfe;
+		border-radius: 16px;
+	}
+	.ll-track > * {
+		scroll-snap-align: start;
+		min-width: 0;
+	}
+	.ll-view-all {
+		align-items: center;
+		justify-content: center;
+		height: 220px;
+		border-style: dashed;
+		color: #2563eb;
+		font: inherit;
+		font-size: 15px;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.ll-view-all-count {
+		font-size: 32px;
+		font-weight: 700;
+	}
+	.ll-more-takeaways summary {
+		cursor: pointer;
+		font-size: 14px;
+		font-weight: 600;
+		color: #2563eb;
+	}
+	.ll-more-takeaways .ll-takeaways {
+		margin-top: 8px;
+	}
+	.ll-card {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		padding: 24px;
+		background: white;
+		border: 1px solid #e5e7eb;
+		border-radius: 16px;
+		transition: border-color 0.25s ease, box-shadow 0.25s ease;
+	}
+	.ll-card:hover {
+		border-color: #bfdbfe;
+		box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
+	}
+	.ll-card-recap {
+		border: 1px solid #a7f3d0;
+		border-left: 4px solid #10b981;
+	}
+	.ll-card-recap:hover {
+		border-color: #6ee7b7;
+	}
+	.ll-card-top {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 10px;
+	}
+	.ll-badge {
+		padding: 4px 10px;
+		border-radius: 20px;
+		background: #eff6ff;
+		color: #1d4ed8;
+		font-size: 12px;
+		font-weight: 600;
+	}
+	.ll-badge-weekly,
+	.ll-badge-monthly {
+		background: #ecfdf5;
+		color: #047857;
+	}
+	.ll-date {
+		font-size: 13px;
+		color: #6b7280;
+	}
+	.ll-title {
+		margin: 0;
+		font-size: 20px;
+		color: #111827;
+	}
+	.ll-source {
+		margin: 0;
+		font-size: 14px;
+		color: #6b7280;
+	}
+	.ll-source a {
+		color: #2563eb;
+		text-decoration: none;
+	}
+	.ll-source a:hover {
+		text-decoration: underline;
+	}
+	/* Same frame size on every card; the whole image fits inside (no cropping). */
+	.ll-image {
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 10;
+		object-fit: contain;
+		background: #f8fafc;
+		border-radius: 10px;
+		border: 1px solid #e5e7eb;
+	}
+	.ll-takeaways {
+		margin: 0;
+		padding-left: 20px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		font-size: 15px;
+		line-height: 1.6;
+		color: #374151;
+	}
+	.ll-takeaway-label {
+		display: block;
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.3px;
+		color: #2563eb;
+	}
+	.ll-terms,
+	.ll-tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.ll-term {
+		position: relative;
+		padding: 6px 10px;
+		border: 1px dashed #93c5fd;
+		border-radius: 6px;
+		background: #eff6ff;
+		color: #1d4ed8;
+		font: inherit;
+		font-size: 13px;
+		font-weight: 600;
+		cursor: help;
+	}
+	.ll-tip {
+		position: absolute;
+		bottom: calc(100% + 8px);
+		left: 0;
+		z-index: 5;
+		width: max-content;
+		max-width: 260px;
+		padding: 8px 10px;
+		border-radius: 8px;
+		background: #111827;
+		color: white;
+		font-size: 13px;
+		font-weight: 400;
+		line-height: 1.5;
+		text-align: left;
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(4px);
+		transition: opacity 0.15s ease, transform 0.15s ease;
+		pointer-events: none;
+	}
+	.ll-term:hover .ll-tip,
+	.ll-term:focus-visible .ll-tip,
+	.ll-term:focus .ll-tip {
+		opacity: 1;
+		visibility: visible;
+		transform: translateY(0);
+	}
+	.ll-tag {
+		padding: 5px 9px;
+		border-radius: 6px;
+		background: #f1f5f9;
+		color: #475569;
+		font-size: 13px;
+		font-weight: 500;
+	}
+	.ll-notes summary {
+		cursor: pointer;
+		font-size: 14px;
+		font-weight: 600;
+		color: #374151;
+	}
+	.ll-notes p {
+		margin: 8px 0 0;
+		font-size: 14px;
+		line-height: 1.7;
+		color: #4b5563;
+		white-space: pre-line;
+	}
+	@media (max-width: 900px) {
+		.ll-container {
+			padding: 80px 24px;
+		}
+		.ll-track {
+			grid-auto-columns: calc((100% - 20px) / 2); /* 2 cards on tablets */
+		}
+	}
+	@media (max-width: 600px) {
+		.ll-track {
+			grid-auto-columns: 85%; /* 1 card, with the next one peeking in to hint "swipe" */
+			gap: 14px;
+		}
+		.ll-card {
+			padding: 20px;
+		}
+	}
+</style>
