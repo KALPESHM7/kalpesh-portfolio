@@ -21,9 +21,11 @@ The site is static except the routes that export `prerender = false`
 - **Public section** (`#learning-logs` on the home page, between Projects and
   Experience, linked in the navbar). Read-only, no admin links.
   - Filter chips: All, Recaps, and the 8 most-used tags.
-  - Recaps (weekly/monthly) on top in green cards; latest 2 shown.
-  - Daily/single entries grouped by date; latest 5 shown.
-  - "View all (N more)" / "Show less" button.
+  - Two horizontal sliders (Recaps in green cards, then Daily Logs): 3 cards visible on
+    desktop, 2 on tablet, 1 (with the next peeking) on phones. ‹ › arrow buttons (hidden when
+    everything fits), swipe/trackpad scroll, and ←/→ keys when a row is focused. Each card shows its date.
+  - Each row loads the latest 5; a "+N View all →" card at the end shows the rest.
+  - Images sit in a fixed 16:10 frame and are shown whole (object-fit: contain), not cropped.
   - Each card: type badge, title, source (link if it's a URL), image,
     first 2 takeaways + "Show all 5 takeaways", tech-term chips with a
     tooltip on hover/focus/tap, tags, collapsible notes.

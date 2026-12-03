@@ -18,19 +18,25 @@
 
 		<p class="ll-status" id="ll-status" aria-live="polite">Loading learning logs…</p>
 
-		<div id="ll-recaps-wrap" hidden>
-			<h3 class="ll-subheading">Recaps</h3>
-			<div class="ll-recaps" id="ll-recaps"></div>
-		</div>
-
-		<div id="ll-daily-wrap" hidden>
-			<h3 class="ll-subheading">Daily Logs</h3>
-			<div id="ll-daily"></div>
-		</div>
-
-		<div class="ll-more-wrap">
-			<button type="button" class="ll-more" id="ll-more" hidden></button>
-		</div>
+		{[
+			{ id: "ll-recaps", title: "Recaps" },
+			{ id: "ll-daily", title: "Daily Logs" },
+		].map(({ id, title }) => (
+			<div class="ll-row" id={`${id}-wrap`} hidden>
+				<div class="ll-row-head">
+					<h3 class="ll-subheading">{title}</h3>
+					<div class="ll-arrows">
+						<button type="button" class="ll-arrow" data-track={id} data-dir="-1" aria-label={`Previous ${title.toLowerCase()}`}>
+							<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+						</button>
+						<button type="button" class="ll-arrow" data-track={id} data-dir="1" aria-label={`Next ${title.toLowerCase()}`}>
+							<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6" /></svg>
+						</button>
+					</div>
+				</div>
+				<div class="ll-track" id={id} tabindex="0" aria-label={title}></div>
+			</div>
+		))}
 	</div>
 </section>
 
@@ -43,7 +49,8 @@
 		type LearningLog,
 	} from "../lib/learning-logs";
 
-	const RECAP_LIMIT = 2;
+	// Each row slides sideways; the first few cards load, and a "View all" card at the end shows the rest.
+	const RECAP_LIMIT = 5;
 	const LOG_LIMIT = 5;
 	const MAX_TAG_CHIPS = 8;
 	const TAKEAWAYS_SHOWN = 2;
@@ -54,7 +61,6 @@
 	const recapsEl = document.getElementById("ll-recaps")!;
 	const dailyWrap = document.getElementById("ll-daily-wrap")!;
 	const dailyEl = document.getElementById("ll-daily")!;
-	const moreButton = document.getElementById("ll-more") as HTMLButtonElement;
 
 	let logs: LearningLog[] = [];
 	let filter = "all"; // "all" | "recaps" | "tag:<name>"
@@ -120,12 +126,9 @@
 
 		const top = el("div", "ll-card-top");
 		top.append(el("span", `ll-badge ll-badge-${log.log_type}`, LOG_TYPE_LABELS[log.log_type]));
-		if (isRecap(log)) {
-			// Daily cards sit under a date heading already.
-			const time = el("time", "ll-date", formatDate(log.log_date));
-			time.dateTime = log.log_date;
-			top.append(time);
-		}
+		const time = el("time", "ll-date", formatDate(log.log_date));
+		time.dateTime = log.log_date;
+		top.append(time);
 		article.append(top, el("h4", "ll-title", log.title));
 
 		if (log.source) {
@@ -210,40 +213,63 @@
 		const recaps = visible.filter(isRecap);
 		const daily = visible.filter((log) => !isRecap(log));
 
-		const shownRecaps = expanded ? recaps : recaps.slice(0, RECAP_LIMIT);
-		const shownDaily = expanded ? daily : daily.slice(0, LOG_LIMIT);
-
-		recapsWrap.hidden = !shownRecaps.length;
-		recapsEl.replaceChildren(...shownRecaps.map(card));
-
-		dailyWrap.hidden = !shownDaily.length;
-		const groups = new Map<string, LearningLog[]>();
-		shownDaily.forEach((log) => groups.set(log.log_date, [...(groups.get(log.log_date) ?? []), log]));
-		dailyEl.replaceChildren(
-			...[...groups.entries()].map(([date, items]) => {
-				const group = el("div", "ll-day");
-				group.append(el("h4", "ll-day-heading", formatDate(date)));
-				const grid = el("div", "ll-day-grid");
-				grid.append(...items.map(card));
-				group.append(grid);
-				return group;
-			}),
-		);
-
-		const canExpand = recaps.length > RECAP_LIMIT || daily.length > LOG_LIMIT;
-		const hiddenCount = visible.length - shownRecaps.length - shownDaily.length;
-		moreButton.hidden = !canExpand;
-		moreButton.textContent = expanded ? "Show less" : `View all (${hiddenCount} more)`;
+		fillTrack(recapsWrap, recapsEl, recaps, RECAP_LIMIT);
+		fillTrack(dailyWrap, dailyEl, daily, LOG_LIMIT);
 
 		statusEl.hidden = visible.length > 0;
 		if (!visible.length) statusEl.textContent = logs.length ? "No entries match this filter." : "First entries coming soon.";
 	}
 
-	moreButton.addEventListener("click", () => {
-		expanded = !expanded;
-		render();
-		if (!expanded) document.getElementById("learning-logs")!.scrollIntoView({ behavior: "smooth" });
+	// ---------- sliders ----------
+
+	function fillTrack(wrap: HTMLElement, track: HTMLElement, items: LearningLog[], limit: number) {
+		wrap.hidden = !items.length;
+		const shown = expanded ? items : items.slice(0, limit);
+		const cards: HTMLElement[] = shown.map(card);
+		const remaining = items.length - shown.length;
+		if (remaining > 0) {
+			const more = el("button", "ll-card ll-view-all");
+			more.type = "button";
+			more.append(el("span", "ll-view-all-count", `+${remaining}`), el("span", undefined, "View all →"));
+			more.addEventListener("click", () => {
+				expanded = true;
+				const position = track.scrollLeft;
+				render();
+				track.scrollLeft = position; // keep the reader where they were
+			});
+			cards.push(more);
+		}
+		track.replaceChildren(...cards);
+		track.scrollLeft = 0;
+		updateArrows(track);
+	}
+
+	function updateArrows(track: HTMLElement) {
+		const max = track.scrollWidth - track.clientWidth;
+		document.querySelectorAll<HTMLButtonElement>(`.ll-arrow[data-track="${track.id}"]`).forEach((button) => {
+			const forward = button.dataset.dir === "1";
+			button.disabled = forward ? track.scrollLeft >= max - 2 : track.scrollLeft <= 2;
+			button.parentElement!.hidden = max <= 2; // everything fits: no arrows needed
+		});
+	}
+
+	document.querySelectorAll<HTMLButtonElement>(".ll-arrow").forEach((button) => {
+		const track = document.getElementById(button.dataset.track!)!;
+		button.addEventListener("click", () => {
+			const step = track.clientWidth * 0.9 * Number(button.dataset.dir);
+			track.scrollBy({ left: step, behavior: "smooth" });
+		});
 	});
+
+	[recapsEl, dailyEl].forEach((track) => {
+		track.addEventListener("scroll", () => updateArrows(track), { passive: true });
+		track.addEventListener("keydown", (event) => {
+			if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+			event.preventDefault();
+			track.scrollBy({ left: (event.key === "ArrowRight" ? 1 : -1) * track.clientWidth * 0.9, behavior: "smooth" });
+		});
+	});
+	window.addEventListener("resize", () => [recapsEl, dailyEl].forEach(updateArrows));
 
 	async function load() {
 		try {
@@ -323,35 +349,89 @@
 	.ll-status {
 		color: #6b7280;
 	}
+	/* ---- sliders: one row per section, cards slide sideways ---- */
+	.ll-row {
+		margin-bottom: 40px;
+	}
+	.ll-row-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 14px;
+	}
 	.ll-subheading {
-		margin: 0 0 16px;
+		margin: 0;
 		font-size: 20px;
 		color: #111827;
 	}
-	.ll-recaps {
-		display: grid;
-		grid-template-columns: repeat(2, 1fr);
-		gap: 20px;
-		margin-bottom: 48px;
+	.ll-arrows {
+		display: flex;
+		gap: 8px;
 	}
-	/* Date groups flow into two columns; cards inside a group stack. */
-	#ll-daily {
-		display: grid;
-		grid-template-columns: repeat(2, 1fr);
-		gap: 32px 20px;
-		align-items: start;
-		margin-bottom: 32px;
+	.ll-arrows[hidden] {
+		display: none;
 	}
-	.ll-day-heading {
-		margin: 0 0 12px;
-		padding-left: 12px;
-		border-left: 3px solid #2563eb;
-		font-size: 15px;
+	.ll-arrow {
+		display: grid;
+		place-items: center;
+		width: 38px;
+		height: 38px;
+		padding: 0;
+		border: 1px solid #d1d5db;
+		border-radius: 50%;
+		background: white;
 		color: #374151;
+		cursor: pointer;
+		transition: all 0.2s ease;
 	}
-	.ll-day-grid {
+	.ll-arrow:hover:not(:disabled) {
+		border-color: #2563eb;
+		color: #2563eb;
+	}
+	.ll-arrow:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+	.ll-track {
 		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: calc((100% - 40px) / 3); /* 3 cards visible on desktop */
 		gap: 20px;
+		align-items: start;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scroll-padding: 0 4px;
+		padding: 4px 4px 12px;
+		margin: -4px -4px 0;
+		scrollbar-width: none;
+	}
+	.ll-track::-webkit-scrollbar {
+		display: none;
+	}
+	.ll-track:focus-visible {
+		outline: 2px solid #bfdbfe;
+		border-radius: 16px;
+	}
+	.ll-track > * {
+		scroll-snap-align: start;
+		min-width: 0;
+	}
+	.ll-view-all {
+		align-items: center;
+		justify-content: center;
+		height: 220px;
+		border-style: dashed;
+		color: #2563eb;
+		font: inherit;
+		font-size: 15px;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.ll-view-all-count {
+		font-size: 32px;
+		font-weight: 700;
 	}
 	.ll-more-takeaways summary {
 		cursor: pointer;
@@ -423,10 +503,13 @@
 	.ll-source a:hover {
 		text-decoration: underline;
 	}
+	/* Same frame size on every card; the whole image fits inside (no cropping). */
 	.ll-image {
+		display: block;
 		width: 100%;
-		max-height: 260px;
-		object-fit: cover;
+		aspect-ratio: 16 / 10;
+		object-fit: contain;
+		background: #f8fafc;
 		border-radius: 10px;
 		border: 1px solid #e5e7eb;
 	}
@@ -514,34 +597,19 @@
 		color: #4b5563;
 		white-space: pre-line;
 	}
-	.ll-more-wrap {
-		text-align: center;
-	}
-	.ll-more {
-		padding: 11px 20px;
-		border: 1px solid #d1d5db;
-		border-radius: 8px;
-		background: white;
-		color: #374151;
-		font: inherit;
-		font-size: 14px;
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.ll-more:hover {
-		border-color: #2563eb;
-		color: #2563eb;
-	}
-	@media (max-width: 800px) {
+	@media (max-width: 900px) {
 		.ll-container {
 			padding: 80px 24px;
 		}
-		.ll-recaps,
-		#ll-daily {
-			grid-template-columns: 1fr;
+		.ll-track {
+			grid-auto-columns: calc((100% - 20px) / 2); /* 2 cards on tablets */
 		}
 	}
-	@media (max-width: 500px) {
+	@media (max-width: 600px) {
+		.ll-track {
+			grid-auto-columns: 85%; /* 1 card, with the next one peeking in to hint "swipe" */
+			gap: 14px;
+		}
 		.ll-card {
 			padding: 20px;
 		}
