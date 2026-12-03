@@ -1,3 +1,7 @@
+## Project status
+
+Read `PROJECT_STATUS.md` first: it records what has been built (Learning Logs feature, Neon database, Vercel Blob images, admin page), how to run it, and what is left. Update it when you finish work.
+
 ## Development
 
 When starting the dev server, use background mode:
