@@ -27,7 +27,7 @@ export const SITE_TIMEZONE = "Asia/Kolkata";
 
 export const LIMITS = {
 	title: 200,
-	source: 500,
+	source: 2000,
 	takeaway: 600,
 	term: 80,
 	meaning: 400,

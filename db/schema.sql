@@ -24,6 +24,10 @@ CREATE TABLE IF NOT EXISTS learning_logs (
 -- The old media_url column, if present, is unused.
 ALTER TABLE learning_logs ADD COLUMN IF NOT EXISTS image_url TEXT;
 ALTER TABLE learning_logs ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+-- The old table used VARCHAR(255); widen to TEXT (lossless) so long source URLs fit.
+ALTER TABLE learning_logs ALTER COLUMN title TYPE TEXT;
+ALTER TABLE learning_logs ALTER COLUMN source TYPE TEXT;
+ALTER TABLE learning_logs ALTER COLUMN log_type TYPE TEXT;
 ALTER TABLE learning_logs ALTER COLUMN tags SET DEFAULT '{}';
 ALTER TABLE learning_logs ALTER COLUMN tech_terms SET DEFAULT '[]';
 

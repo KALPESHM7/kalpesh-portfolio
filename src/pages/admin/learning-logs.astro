@@ -85,10 +85,9 @@ const takeawayHints = [
 							<img id="image-preview" alt="" hidden />
 							<div class="image-actions">
 								<input type="file" id="image" accept="image/png,image/jpeg,image/webp" />
-								<label class="inline" id="remove-image-wrap" hidden>
-									<input type="checkbox" name="remove_image" value="1" id="remove_image" /> Remove current image
-								</label>
-								<p class="hint">Optional. Resized to 1600 px wide WebP before upload.</p>
+								<input type="hidden" name="remove_image" id="remove_image" value="" />
+								<button type="button" class="btn small danger" id="remove-image" hidden>✕ Remove image</button>
+								<p class="hint" id="image-hint">Optional. PNG, JPEG or WebP; resized to 1600 px wide before upload.</p>
 							</div>
 						</div>
 					</div>
@@ -155,8 +154,9 @@ const takeawayHints = [
 	const idInput = form.elements.namedItem("id") as HTMLInputElement;
 	const imageInput = document.getElementById("image") as HTMLInputElement;
 	const imagePreview = document.getElementById("image-preview") as HTMLImageElement;
-	const removeImageWrap = document.getElementById("remove-image-wrap") as HTMLElement;
+	const removeImageButton = document.getElementById("remove-image") as HTMLButtonElement;
 	const removeImage = document.getElementById("remove_image") as HTMLInputElement;
+	let editingHadImage = false;
 	const termsBox = document.getElementById("terms") as HTMLElement;
 	const termTemplate = document.getElementById("term-row") as HTMLTemplateElement;
 	const errorBox = document.getElementById("form-error") as HTMLElement;
@@ -245,13 +245,24 @@ const takeawayHints = [
 		return new File([blob], `image.${ext}`, { type: blob.type });
 	}
 
+	// The "✕ Remove image" button shows whenever an image is previewed.
 	function setPreview(url: string | null) {
 		if (previewUrl) URL.revokeObjectURL(previewUrl);
 		previewUrl = url?.startsWith("blob:") ? url : null;
 		imagePreview.hidden = !url;
+		removeImageButton.hidden = !url;
 		if (url) imagePreview.src = url;
 		else imagePreview.removeAttribute("src");
 	}
+
+	// Clears a newly picked file; when editing, also marks the saved image
+	// for deletion (it's deleted when you click "Save changes").
+	removeImageButton.addEventListener("click", () => {
+		compressedImage = null;
+		imageInput.value = "";
+		if (idInput.value && editingHadImage) removeImage.value = "1";
+		setPreview(null);
+	});
 
 	imageInput.addEventListener("change", async () => {
 		showError(null);
@@ -261,7 +272,7 @@ const takeawayHints = [
 		try {
 			compressedImage = await compress(file);
 			setPreview(URL.createObjectURL(compressedImage));
-			removeImage.checked = false;
+			removeImage.value = ""; // a new image replaces the old one instead
 		} catch (error) {
 			imageInput.value = "";
 			showError((error as Error).message);
@@ -278,8 +289,9 @@ const takeawayHints = [
 		termsBox.replaceChildren();
 		addTermRow();
 		compressedImage = null;
+		removeImage.value = ""; // form.reset() doesn't clear hidden inputs
+		editingHadImage = false;
 		setPreview(null);
-		removeImageWrap.hidden = true;
 		formTitle.textContent = "Add Learning Log";
 		saveButton.textContent = "Save entry";
 		cancelEdit.hidden = true;
@@ -300,8 +312,8 @@ const takeawayHints = [
 		(form.elements.namedItem("notes") as HTMLTextAreaElement).value = log.notes ?? "";
 		termsBox.replaceChildren();
 		(log.tech_terms.length ? log.tech_terms : [undefined]).forEach((term) => addTermRow(term));
+		editingHadImage = Boolean(log.image_url);
 		setPreview(log.image_url);
-		removeImageWrap.hidden = !log.image_url;
 		formTitle.textContent = `Edit: ${log.title}`;
 		saveButton.textContent = "Save changes";
 		cancelEdit.hidden = false;
@@ -418,6 +430,10 @@ const takeawayHints = [
 </script>
 
 <style is:global>
+	/* Without this, any element given display:flex/block below ignores the hidden attribute. */
+	[hidden] {
+		display: none !important;
+	}
 	body {
 		margin: 0;
 		font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;

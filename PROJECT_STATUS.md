@@ -112,6 +112,10 @@ npm run build
       earlier Cline attempt (`media_url`, no `updated_at`, no CHECKs). The migration upgraded it additively
       (added `image_url`, `updated_at`, defaults); the unused `media_url` column remains. Dropping and
       recreating it would also add the CHECK constraints; only do that while the table is empty.
+- [x] The old table's `VARCHAR(255)` columns (`title`, `source`, `log_type`) widened to `TEXT`; a long
+      source URL failed with "value too long for type character varying(255)". Source limit is now 2000 chars.
+- [x] Login page has a show/hide password (eye) button. Admin image field: "✕ Remove image" button
+      (clears a newly picked file; when editing, deletes the saved image on "Save changes").
 - [x] End-to-end against Neon (no image): create, public list, update, delete, 404 on missing id all pass.
 - [x] Blob store is **public** (a private store rejects uploads with "Cannot use public access on a
       private store"; the first one was private and was replaced).
