@@ -82,7 +82,7 @@ Template: `.env.example`. **Never commit `.env`.**
 |---|---|
 | `DATABASE_URL` | Neon → Connect → pooled connection string |
 | `ADMIN_PASSWORD` | You choose; ≥ 12 characters (changing it signs out all sessions) |
-| `BLOB_READ_WRITE_TOKEN` | Vercel → Storage → Blob store (auto-added to the project when connected) |
+| `BLOB_READ_WRITE_TOKEN` | **Local `.env` only.** Vercel → Storage → Blob store → `.env.local` tab. On Vercel the connected store adds `BLOB_STORE_ID` instead, and `@vercel/blob` authenticates with Vercel's OIDC token (see `src/lib/server/images.ts`); no token variable is needed there |
 
 Set them in `.env` locally and in Vercel → Settings → Environment Variables
 (Production **and** Preview).
