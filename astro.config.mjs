@@ -15,7 +15,7 @@ export default defineConfig({
       DATABASE_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
       // Password for /admin. Use a long, random value.
       ADMIN_PASSWORD: envField.string({ context: 'server', access: 'secret', optional: true }),
-      // Vercel Blob token (added automatically when you connect a Blob store in Vercel).
+      // Vercel Blob token for local dev. On Vercel, the connected store uses BLOB_STORE_ID + OIDC instead.
       BLOB_READ_WRITE_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
     },
   },
