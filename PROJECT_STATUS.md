@@ -15,6 +15,12 @@ Images: **Vercel Blob**.
 The site is static except the routes that export `prerender = false`
 (`/admin/*`, `/api/*`), which run as Vercel functions via `@astrojs/vercel`.
 
+## Theme (2026-12-08)
+Professional dark theme: deep navy background, emerald accent (`--accent`), soft blue
+secondary (`--secondary`). All public
+colours are CSS variables defined in `:root` in `src/pages/index.astro`; components use only
+`var(--…)`. Change the palette there. Admin pages (`/admin/*`) still use the old light/blue styles.
+
 ## Feature: Learning Logs
 
 ### What it does

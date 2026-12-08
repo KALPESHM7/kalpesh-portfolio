@@ -116,13 +116,46 @@ const role = "Trainee Software Engineer";
       BlinkMacSystemFont,
       "Segoe UI",
       sans-serif;
-    color: #111827;
-    background: white;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  /* Theme: deep navy, emerald accent, soft blue secondary. Change the colours here; components use these variables. */
+  :global(:root) {
+    color-scheme: dark;
+    --bg: #0b1120;
+    --bg-alt: #0f172a;
+    --surface: #131c2e;
+    --raised: #1a2438;
+    --raised-hover: #222e45;
+    --chip: #1c2638;
+    --border: #243049;
+    --text: #f1f5f9;
+    --text-soft: #cbd5e1;
+    --text-muted: #94a3b8;
+    --accent: #10b981;
+    --accent-hover: #34d399;
+    --accent-soft: rgba(16, 185, 129, 0.12);
+    --accent-border: rgba(16, 185, 129, 0.4);
+    --accent-glow: rgba(16, 185, 129, 0.25);
+    --on-accent: #022c22;
+    --secondary: #60a5fa;
+    --secondary-hover: #3b82f6;
+    --secondary-soft: rgba(96, 165, 250, 0.12);
+    --secondary-border: rgba(96, 165, 250, 0.4);
+    --shadow: rgba(2, 6, 23, 0.5);
+    --nav-bg: rgba(11, 17, 32, 0.85);
+  }
+
+  :global(::selection) {
+    background: var(--accent);
+    color: var(--on-accent);
   }
 
   .footer {
-    background: #111827;
-    color: white;
+    background: #080d19;
+    border-top: 1px solid var(--border);
+    color: var(--text);
     padding: 70px 20px 25px;
   }
 
@@ -149,7 +182,7 @@ const role = "Trainee Software Engineer";
 
   .footer-role {
     margin: 0 0 18px;
-    color: #a5b4fc;
+    color: var(--accent);
     font-weight: 600;
   }
 
@@ -157,7 +190,7 @@ const role = "Trainee Software Engineer";
     margin: 0;
     max-width: 480px;
     line-height: 1.7;
-    color: #9ca3af;
+    color: var(--text-muted);
   }
 
   .footer-links {
@@ -173,13 +206,13 @@ const role = "Trainee Software Engineer";
   }
 
   .footer-links a {
-    color: #9ca3af;
+    color: var(--text-muted);
     text-decoration: none;
     transition: color 0.2s ease;
   }
 
   .footer-links a:hover {
-    color: white;
+    color: var(--text);
   }
 
   .footer-bottom {
@@ -188,24 +221,24 @@ const role = "Trainee Software Engineer";
     align-items: center;
     gap: 20px;
     padding-top: 25px;
-    border-top: 1px solid #374151;
+    border-top: 1px solid var(--border);
   }
 
   .footer-bottom p {
     margin: 0;
     font-size: 0.9rem;
-    color: #9ca3af;
+    color: var(--text-muted);
   }
 
   .back-to-top {
-    color: #d1d5db;
+    color: var(--text-soft);
     text-decoration: none;
     font-size: 0.9rem;
     font-weight: 600;
   }
 
   .back-to-top:hover {
-    color: white;
+    color: var(--text);
   }
 
   @media (max-width: 700px) {

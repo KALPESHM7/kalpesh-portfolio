@@ -100,9 +100,9 @@ const {
 
 		padding: 30px;
 
-		background: #ffffff;
+		background: var(--surface);
 
-		border: 1px solid #e5e7eb;
+		border: 1px solid var(--border);
 
 		border-radius: 16px;
 
@@ -115,10 +115,10 @@ const {
 	.project-card:hover {
 		transform: translateY(-6px);
 
-		border-color: #bfdbfe;
+		border-color: var(--accent-border);
 
 		box-shadow:
-			0 20px 40px rgba(0, 0, 0, 0.08);
+			0 20px 40px var(--shadow);
 	}
 
 	.project-top {
@@ -142,9 +142,9 @@ const {
 
 		border-radius: 12px;
 
-		background: #eff6ff;
+		background: var(--accent-soft);
 
-		color: #2563eb;
+		color: var(--accent);
 
 		font-size: 18px;
 
@@ -156,9 +156,9 @@ const {
 
 		border-radius: 20px;
 
-		background: #ecfdf5;
+		background: var(--accent-soft);
 
-		color: #047857;
+		color: var(--accent);
 
 		font-size: 12px;
 
@@ -174,7 +174,7 @@ const {
 
 		font-size: 24px;
 
-		color: #111827;
+		color: var(--text);
 	}
 
 	.project-description {
@@ -184,7 +184,7 @@ const {
 
 		line-height: 1.8;
 
-		color: #6b7280;
+		color: var(--text-muted);
 	}
 
 	.technologies {
@@ -202,9 +202,9 @@ const {
 
 		border-radius: 6px;
 
-		background: #f1f5f9;
+		background: var(--chip);
 
-		color: #475569;
+		color: var(--text-muted);
 
 		font-size: 13px;
 
@@ -242,25 +242,25 @@ const {
 	}
 
 	.project-button.primary {
-		background: #2563eb;
+		background: var(--accent);
 
-		color: white;
+		color: var(--on-accent);
 	}
 
 	.project-button.primary:hover {
-		background: #1d4ed8;
+		background: var(--accent-hover);
 	}
 
 	.project-button.secondary {
-		background: #ffffff;
+		background: var(--surface);
 
-		border: 1px solid #d1d5db;
+		border: 1px solid var(--border);
 
-		color: #374151;
+		color: var(--text-soft);
 	}
 
 	.project-button.secondary:hover {
-		background: #f8fafc;
+		background: var(--bg-alt);
 	}
 
 	@media (max-width: 500px) {
