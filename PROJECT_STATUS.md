@@ -1,6 +1,9 @@
 # Project Status
 
-_Last updated: 2026-12-03 · branch `feature/learning-logs`_
+_Last updated: 2026-12-09 · branch `feature/professional-theme`_
+
+Local working copy: `C:\kalpesh-portfolio` (the old copy inside OneDrive can't run: OneDrive locks
+`node_modules`).
 
 Read this first if you are an agent (Claude Code, Cline, …) picking up this repo.
 Update it when you finish a piece of work.
@@ -20,6 +23,18 @@ Professional dark theme: deep navy background, emerald accent (`--accent`), soft
 secondary (`--secondary`). All public
 colours are CSS variables defined in `:root` in `src/pages/index.astro`; components use only
 `var(--…)`. Change the palette there. Admin pages (`/admin/*`) still use the old light/blue styles.
+
+## Content update (2026-12-09)
+- **Skills** (`src/components/Skills.astro`): six cards of work skills (Backend, Databases,
+  Cloud & Serverless AWS, Security, Data & Quality, Tools) plus a full-width dashed
+  "Currently Learning" card for the FDE course (`learning` object). Move a skill from
+  `learning` into `skillCategories` once it's used in a real project.
+- **Hero**: new description and a "Now:" pill; edit it when the current focus changes.
+- **Experience**: bullets rewritten around the work stack (Flask, PL/pgSQL, AWS serverless,
+  JWT/RSA/AES-GCM, SES, FCM, pandas, pytest, SonarQube).
+- **Footer**: Connect links are round SVG icon buttons (aria-label + title on each).
+- Next: Certificates section (waiting for the list: name, issuer, date, verify link),
+  project case studies with live demos (portfolio chatbot, learning-logs → Medium agent).
 
 ## Feature: Learning Logs
 
