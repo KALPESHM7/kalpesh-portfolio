@@ -19,9 +19,15 @@
     </p>
 
     <p class="hero-description">
-      I build practical software, backend systems, AI-powered applications
-      and data-driven solutions using Python, FastAPI, machine learning and
-      modern AI technologies.
+      I build backend systems and serverless APIs with Python, Flask,
+      PostgreSQL and AWS, and I'm growing into AI engineering: LLM agents,
+      RAG and production AI deployments.
+    </p>
+
+    <!-- Update this line whenever your current focus changes. -->
+    <p class="hero-now">
+      <span class="now-dot" aria-hidden="true"></span>
+      <strong>Now:</strong> FDE course · building an AI agent for my learning logs
     </p>
 
     <div class="hero-buttons">
@@ -122,6 +128,34 @@
     font-size: 1.1rem;
     line-height: 1.8;
     color: var(--text-muted);
+  }
+
+  .hero-now {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 700px;
+    margin: 0 auto 32px;
+    padding: 9px 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  .hero-now strong {
+    color: var(--text);
+  }
+
+  .now-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--secondary);
+    box-shadow: 0 0 0 4px var(--secondary-soft);
   }
 
   .hero-buttons {

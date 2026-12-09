@@ -4,13 +4,20 @@ Read `PROJECT_STATUS.md` first: it records what has been built (Learning Logs fe
 
 ## Development
 
-When starting the dev server, use background mode:
+Work in `C:\kalpesh-portfolio` (outside OneDrive; OneDrive locks `node_modules`). Secrets live in `.env` (never commit it).
+
+Run commands from the project folder. `astro` is not installed globally, so call it through npm/npx:
 
 ```
-astro dev --background
+npm install                  # first time, or after package.json changes
+npm run dev                  # start at http://localhost:4321 (stop with Ctrl + C)
+npx astro dev --background   # or start it in the background
+npx astro dev status         # also: npx astro dev stop, npx astro dev logs
+npm run check                # type check
+npm run build                # production build
 ```
 
-Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
+Agents: start the dev server in background mode (`npx astro dev --background`).
 
 ## Documentation
 
