@@ -126,6 +126,20 @@ const takeawayHints = [
 				<h2>Entries <span id="count" class="muted"></span></h2>
 				<div id="entries" class="entries"><p class="muted">Loading…</p></div>
 			</section>
+
+			<section>
+				<h2>Chatbot</h2>
+				<div class="card chat-admin">
+					<p id="chat-status" class="muted">Loading…</p>
+					<div class="actions">
+						<button type="button" class="btn small" id="chat-index">Index new &amp; edited entries</button>
+						<button type="button" class="btn small" id="chat-reindex-all">Re-index all</button>
+					</div>
+					<h3>Questions it couldn't answer <span id="gap-count" class="muted"></span></h3>
+					<p class="hint">Ideas for your next learning logs. Remove a question once you've written about it.</p>
+					<div id="gaps" class="gaps"></div>
+				</div>
+			</section>
 		</main>
 
 		<div class="toast" id="toast" role="status"></div>
@@ -354,13 +368,15 @@ const takeawayHints = [
 		saveButton.disabled = true;
 		saveButton.textContent = "Saving…";
 		try {
-			await api(id ? `/api/admin/logs/${id}` : "/api/admin/logs", {
+			const saved = await api(id ? `/api/admin/logs/${id}` : "/api/admin/logs", {
 				method: id ? "PUT" : "POST",
 				body: data,
 			});
 			toast(id ? "✓ Changes saved" : "✓ Entry saved");
+			if (saved?.chat && !saved.chat.indexed) alert(`Saved, but the chatbot couldn't index it yet:\n${saved.chat.error}\n\nUse "Index new & edited entries" in the Chatbot section to retry.`);
 			resetForm();
 			await loadEntries();
+			await loadChat();
 		} catch (error) {
 			showError((error as Error).message);
 		} finally {
@@ -405,6 +421,7 @@ const takeawayHints = [
 						if (idInput.value === String(log.id)) resetForm();
 						toast("Entry deleted");
 						await loadEntries();
+						await loadChat();
 					} catch (error) {
 						alert((error as Error).message);
 					}
@@ -425,8 +442,82 @@ const takeawayHints = [
 		}
 	}
 
+	// ---------- chatbot (status, indexing, gaps) ----------
+
+	const chatStatus = document.getElementById("chat-status") as HTMLElement;
+	const gapsBox = document.getElementById("gaps") as HTMLElement;
+	const gapCount = document.getElementById("gap-count") as HTMLElement;
+
+	interface ChatAdmin {
+		missingSettings: string[];
+		mode: string;
+		tracing: boolean;
+		chunks: number;
+		needsIndex: { id: number; title: string }[];
+		gaps: { id: number; question: string; times_asked: number; last_asked: string }[];
+	}
+
+	async function loadChat() {
+		try {
+			const chat: ChatAdmin = await api("/api/admin/chat");
+			const parts = [
+				chat.missingSettings.length ? `⚠ Not set up: add ${chat.missingSettings.join(", ")} to .env / Vercel.` : "✓ Chatbot is set up.",
+				`Mode: ${chat.mode}.`,
+				`${chat.chunks} chunks indexed.`,
+				chat.needsIndex.length ? `${chat.needsIndex.length} entr${chat.needsIndex.length === 1 ? "y needs" : "ies need"} indexing.` : "All entries indexed.",
+				chat.tracing ? "Langfuse tracing on." : "Langfuse tracing off.",
+			];
+			chatStatus.textContent = parts.join(" ");
+			gapCount.textContent = `(${chat.gaps.length})`;
+			if (!chat.gaps.length) {
+				gapsBox.replaceChildren(el("p", "muted", "None yet."));
+				return;
+			}
+			gapsBox.replaceChildren(
+				...chat.gaps.map((gap) => {
+					const row = el("div", "gap");
+					const text = el("div");
+					text.append(el("p", "gap-question", gap.question), el("p", "muted", `Asked ${gap.times_asked}× · last ${new Date(gap.last_asked).toLocaleDateString("en-GB")}`));
+					const remove = el("button", "btn small", "Remove");
+					remove.type = "button";
+					remove.addEventListener("click", async () => {
+						await api(`/api/admin/chat/gaps/${gap.id}`, { method: "DELETE" }).catch((e) => alert(e.message));
+						await loadChat();
+					});
+					row.append(text, remove);
+					return row;
+				}),
+			);
+		} catch (error) {
+			chatStatus.textContent = `Chatbot status unavailable: ${(error as Error).message}`;
+		}
+	}
+
+	async function reindex(all: boolean, button: HTMLButtonElement) {
+		if (all && !confirm("Re-index every entry? This re-creates all chatbot embeddings.")) return;
+		const label = button.textContent;
+		button.disabled = true;
+		button.textContent = "Indexing…";
+		try {
+			const result: { indexed: number; failed: string[] } = await api(`/api/admin/chat/reindex${all ? "?all=1" : ""}`, { method: "POST" });
+			toast(`✓ Indexed ${result.indexed} entr${result.indexed === 1 ? "y" : "ies"}`);
+			if (result.failed.length) alert(`Some entries failed:\n${result.failed.join("\n")}`);
+		} catch (error) {
+			alert((error as Error).message);
+		} finally {
+			button.disabled = false;
+			button.textContent = label;
+			await loadChat();
+		}
+	}
+	const indexButton = document.getElementById("chat-index") as HTMLButtonElement;
+	const reindexAllButton = document.getElementById("chat-reindex-all") as HTMLButtonElement;
+	indexButton.addEventListener("click", () => reindex(false, indexButton));
+	reindexAllButton.addEventListener("click", () => reindex(true, reindexAllButton));
+
 	resetForm();
 	loadEntries();
+	loadChat();
 </script>
 
 <style is:global>
@@ -672,6 +763,34 @@ const takeawayHints = [
 		background: #fef2f2;
 		color: #b91c1c;
 		font-size: 14px;
+	}
+	.chat-admin h3 {
+		margin: 22px 0 4px;
+		font-size: 1rem;
+	}
+	.chat-admin .actions {
+		margin-top: 12px;
+	}
+	.gaps {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		margin-top: 10px;
+	}
+	.gap {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 12px;
+		padding: 10px 12px;
+		border: 1px solid #e5e7eb;
+		border-radius: 10px;
+	}
+	.gap p {
+		margin: 0;
+	}
+	.gap-question {
+		font-weight: 600;
 	}
 	.entries {
 		display: flex;

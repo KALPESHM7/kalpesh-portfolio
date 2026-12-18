@@ -1,32 +1,7 @@
 ---
+// Content lives in src/data/profile.ts (shared with the chatbot).
 import ProjectCard from "./ProjectCard.astro";
-
-const projects = [
-	{
-		title: "To-Do List Application",
-		description:
-			"A full-stack To-Do List application built with FastAPI, PostgreSQL and Docker. The application includes authentication, task management, database integration and a structured backend architecture.",
-
-		technologies: [
-			"Python",
-			"FastAPI",
-			"PostgreSQL",
-			"SQLAlchemy",
-			"Alembic",
-			"Docker",
-			"REST API",
-		],
-
-		githubUrl:
-			"https://github.com/KALPESHM7/fastapi-todo-app",
-
-        demoUrl:
-			"https://fastapi-todo-app-67ce.onrender.com/",
-
-
-		status: "Completed",
-	},
-];
+import { projects } from "../data/profile";
 ---
 
 <section class="projects" id="projects">

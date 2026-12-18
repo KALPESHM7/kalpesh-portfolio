@@ -1,0 +1,649 @@
+---
+// Floating "Ask about me" chat (see docs/chatbot/). Talks to POST /api/chat.
+// The conversation lives only in this browser tab (sessionStorage), topic 10.
+import { person } from "../data/profile";
+
+const firstName = person.name.split(" ")[0];
+const suggestions = [
+	`What is ${firstName} learning right now?`,
+	"What are his backend and AWS skills?",
+	"What has he learned about RAG?",
+	"How can I contact him?",
+];
+---
+
+<div class="cw" data-first-name={firstName}>
+	<button type="button" class="cw-launcher" id="cw-launcher" aria-expanded="false" aria-controls="cw-panel">
+		<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+		<span class="cw-launcher-text">Ask about me</span>
+	</button>
+
+	<section class="cw-panel" id="cw-panel" role="dialog" aria-label={`Chat about ${person.name}`} hidden>
+		<header class="cw-header">
+			<div>
+				<p class="cw-title">Ask about {firstName}</p>
+				<p class="cw-subtitle">AI answers from his profile and Learning Logs. It can make mistakes.</p>
+			</div>
+			<div class="cw-header-buttons">
+				<button type="button" class="cw-icon-button" id="cw-clear" title="Start a new chat" aria-label="Start a new chat">
+					<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+				</button>
+				<button type="button" class="cw-icon-button" id="cw-close" title="Close" aria-label="Close chat">
+					<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+				</button>
+			</div>
+		</header>
+
+		<div class="cw-messages" id="cw-messages" aria-live="polite">
+			<div class="cw-welcome" id="cw-welcome">
+				<p>Hi! I can answer questions about {person.name}'s skills, projects, experience, and what he's been learning.</p>
+				<div class="cw-suggestions">
+					{suggestions.map((s) => <button type="button" class="cw-suggestion">{s}</button>)}
+				</div>
+			</div>
+		</div>
+
+		<form class="cw-form" id="cw-form">
+			<textarea id="cw-input" rows="1" maxlength="500" placeholder="Ask a question…" aria-label="Your question" required></textarea>
+			<button type="submit" class="cw-send" id="cw-send" aria-label="Send">
+				<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+			</button>
+		</form>
+		<p class="cw-footnote">Questions are logged anonymously to improve answers.</p>
+	</section>
+</div>
+
+<script>
+	interface Source {
+		n: number;
+		log_id: number;
+		title: string;
+		log_date: string;
+		log_type: string;
+	}
+	interface Message {
+		role: "user" | "assistant";
+		content: string;
+		sources?: Source[];
+		traceId?: string | null;
+		error?: boolean;
+	}
+
+	const STORAGE_KEY = "portfolio-chat";
+	const HISTORY_SENT = 6; // topic 10: only the last few messages are sent as "memory"
+
+	const launcher = document.getElementById("cw-launcher") as HTMLButtonElement;
+	const panel = document.getElementById("cw-panel") as HTMLElement;
+	const messagesEl = document.getElementById("cw-messages") as HTMLElement;
+	const welcome = document.getElementById("cw-welcome") as HTMLElement;
+	const form = document.getElementById("cw-form") as HTMLFormElement;
+	const input = document.getElementById("cw-input") as HTMLTextAreaElement;
+	const sendButton = document.getElementById("cw-send") as HTMLButtonElement;
+
+	let messages: Message[] = [];
+	let busy = false;
+
+	try {
+		messages = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "[]");
+	} catch {
+		messages = [];
+	}
+	const save = () => sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-30)));
+
+	// ---------- open / close ----------
+	function setOpen(open: boolean) {
+		panel.hidden = !open;
+		launcher.setAttribute("aria-expanded", String(open));
+		document.documentElement.classList.toggle("cw-open", open);
+		if (open) {
+			scrollToBottom();
+			input.focus();
+		} else {
+			launcher.focus();
+		}
+	}
+	launcher.addEventListener("click", () => setOpen(panel.hasAttribute("hidden")));
+	document.getElementById("cw-close")!.addEventListener("click", () => setOpen(false));
+	document.addEventListener("keydown", (event) => {
+		if (event.key === "Escape" && !panel.hidden) setOpen(false);
+	});
+	document.getElementById("cw-clear")!.addEventListener("click", () => {
+		if (busy) return;
+		messages = [];
+		save();
+		renderAll();
+		input.focus();
+	});
+
+	// ---------- rendering (DOM only, never innerHTML) ----------
+	function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) {
+		const node = document.createElement(tag);
+		if (className) node.className = className;
+		if (text !== undefined) node.textContent = text;
+		return node;
+	}
+
+	function formatDate(value: string) {
+		return new Date(`${value}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+	}
+
+	// Plain text → paragraphs and "- " bullet lists; [n] → a link to that source's log card.
+	// Web addresses and emails in an answer become links (built with DOM, never innerHTML).
+	function linkify(text: string, parent: HTMLElement) {
+		for (const part of text.split(/(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g)) {
+			if (!part) continue;
+			if (/^https?:\/\//.test(part)) {
+				const link = el("a", "cw-link", part.replace(/^https?:\/\/(www\.)?/, ""));
+				link.href = part;
+				link.target = "_blank";
+				link.rel = "noopener noreferrer";
+				parent.append(link);
+			} else if (/^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/.test(part)) {
+				const link = el("a", "cw-link", part);
+				link.href = `mailto:${part}`;
+				parent.append(link);
+			} else {
+				parent.append(part);
+			}
+		}
+	}
+
+	function renderText(target: HTMLElement, text: string, sources: Source[] = []) {
+		const inline = (line: string, parent: HTMLElement) => {
+			// The prompt asks for plain text, but models still add **bold**: drop the markers.
+			line = line.replace(/\*\*(.+?)\*\*/g, "$1").replace(/【(\d+)】/g, "[$1]");
+			for (const part of line.split(/(\[\d+\])/g)) {
+				const match = part.match(/^\[(\d+)\]$/);
+				const source = match && sources.find((s) => s.n === Number(match[1]));
+				if (source) {
+					const link = el("a", "cw-cite", String(source.n));
+					link.href = `#log-${source.log_id}`;
+					link.title = source.title;
+					link.addEventListener("click", onSourceClick);
+					parent.append(link);
+				} else if (part) {
+					linkify(part.replace(/\*\*/g, ""), parent);
+				}
+			}
+		};
+		target.replaceChildren();
+		const bullet = /^\s*(?:[-*•]|\d+[.)])\s+/;
+		for (const block of text.split(/\n{2,}/)) {
+			// Within a block, runs of bullet lines become a list; other lines a paragraph.
+			let paragraph: HTMLElement | null = null;
+			let list: HTMLElement | null = null;
+			for (const line of block.split("\n").filter((l) => l.trim())) {
+				if (bullet.test(line)) {
+					paragraph = null;
+					if (!list) target.append((list = el("ul")));
+					const item = el("li");
+					inline(line.replace(bullet, ""), item);
+					list.append(item);
+				} else {
+					list = null;
+					if (paragraph) paragraph.append(el("br"));
+					else target.append((paragraph = el("p")));
+					inline(line, paragraph);
+				}
+			}
+		}
+	}
+
+	function onSourceClick() {
+		// On phones the chat covers the page; close it so the log card is visible.
+		if (window.matchMedia("(max-width: 600px)").matches) setOpen(false);
+	}
+
+	function messageNode(message: Message) {
+		const wrap = el("div", `cw-message cw-${message.role}${message.error ? " cw-error" : ""}`);
+		const bubble = el("div", "cw-bubble");
+		if (message.role === "user") bubble.textContent = message.content;
+		else renderText(bubble, message.content, message.sources);
+		wrap.append(bubble);
+
+		if (message.role === "assistant" && message.sources?.length) {
+			const list = el("div", "cw-sources");
+			list.append(el("span", "cw-sources-label", "From his Learning Logs:"));
+			message.sources.forEach((source) => {
+				const link = el("a", "cw-source", `[${source.n}] ${source.title} · ${formatDate(source.log_date)}`);
+				link.href = `#log-${source.log_id}`;
+				link.addEventListener("click", onSourceClick);
+				list.append(link);
+			});
+			wrap.append(list);
+		}
+		if (message.role === "assistant" && message.traceId) wrap.append(feedbackNode(message.traceId));
+		return wrap;
+	}
+
+	// Topic 13: 👍 / 👎 feedback, stored as a score in Langfuse.
+	function feedbackNode(traceId: string) {
+		const row = el("div", "cw-feedback");
+		const make = (helpful: boolean, label: string, icon: string) => {
+			const button = el("button", "cw-feedback-button", icon);
+			button.type = "button";
+			button.setAttribute("aria-label", label);
+			button.title = label;
+			button.addEventListener("click", async () => {
+				row.querySelectorAll("button").forEach((b) => (b.disabled = true));
+				button.classList.add("cw-chosen");
+				await fetch("/api/chat/feedback", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ traceId, helpful }),
+				}).catch(() => undefined);
+			});
+			return button;
+		};
+		row.append(make(true, "Helpful", "👍"), make(false, "Not helpful", "👎"));
+		return row;
+	}
+
+	function renderAll() {
+		messagesEl.querySelectorAll(".cw-message").forEach((n) => n.remove());
+		welcome.hidden = messages.length > 0;
+		messages.forEach((m) => messagesEl.append(messageNode(m)));
+		scrollToBottom();
+	}
+
+	const scrollToBottom = () => (messagesEl.scrollTop = messagesEl.scrollHeight);
+
+	// ---------- sending (topic 9: reading a Server-Sent Events stream) ----------
+	async function ask(question: string) {
+		if (busy || !question.trim()) return;
+		busy = true;
+		sendButton.disabled = true;
+
+		// Skip failed exchanges (a question whose reply was an error) so the memory stays clean.
+		const history = messages
+			.filter((m, i) => !m.error && !(m.role === "user" && messages[i + 1]?.error))
+			.slice(-HISTORY_SENT)
+			.map(({ role, content }) => ({ role, content }));
+		messages.push({ role: "user", content: question.trim() });
+		const reply: Message = { role: "assistant", content: "" };
+		messages.push(reply);
+		renderAll();
+
+		const replyNode = messagesEl.lastElementChild as HTMLElement;
+		const bubble = replyNode.querySelector(".cw-bubble") as HTMLElement;
+		bubble.append(el("span", "cw-typing", "Thinking…"));
+
+		const fail = (text: string) => {
+			reply.content = text;
+			reply.error = true;
+		};
+
+		try {
+			const response = await fetch("/api/chat", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ messages: [...history, { role: "user", content: question.trim() }] }),
+			});
+			if (!response.ok || !response.body) {
+				const data = await response.json().catch(() => ({}));
+				fail(data.error ?? "The chat is unavailable right now. Please try again later.");
+			} else {
+				const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+				let buffer = "";
+				while (true) {
+					const { value, done } = await reader.read();
+					if (done) break;
+					buffer += value;
+					let boundary;
+					while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+						const raw = buffer.slice(0, boundary);
+						buffer = buffer.slice(boundary + 2);
+						const event = raw.match(/^event: (.*)$/m)?.[1];
+						const data = JSON.parse(raw.match(/^data: (.*)$/m)?.[1] ?? "null");
+						if (event === "meta") reply.traceId = data.traceId;
+						else if (event === "delta") {
+							reply.content += data.text;
+							renderText(bubble, reply.content);
+							scrollToBottom();
+						} else if (event === "sources") reply.sources = data;
+						else if (event === "error") fail(data.message);
+					}
+				}
+				if (!reply.content) fail("Sorry, no answer came back. Please try again.");
+			}
+		} catch {
+			fail("Couldn't reach the chat. Check your connection and try again.");
+		}
+
+		save();
+		renderAll();
+		busy = false;
+		sendButton.disabled = false;
+		input.focus();
+	}
+
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const question = input.value;
+		input.value = "";
+		autoSize();
+		ask(question);
+	});
+	input.addEventListener("keydown", (event) => {
+		if (event.key === "Enter" && !event.shiftKey) {
+			event.preventDefault();
+			form.requestSubmit();
+		}
+	});
+	const autoSize = () => {
+		input.style.height = "auto";
+		input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
+	};
+	input.addEventListener("input", autoSize);
+	document.querySelectorAll<HTMLButtonElement>(".cw-suggestion").forEach((button) => {
+		button.addEventListener("click", () => ask(button.textContent ?? ""));
+	});
+
+	renderAll();
+</script>
+
+<style is:global>
+	.cw-launcher {
+		position: fixed;
+		right: 24px;
+		bottom: 24px;
+		z-index: 1000;
+		display: inline-flex;
+		align-items: center;
+		gap: 9px;
+		padding: 13px 20px;
+		border: 0;
+		border-radius: 999px;
+		background: var(--accent);
+		color: var(--on-accent);
+		font: inherit;
+		font-weight: 700;
+		box-shadow: 0 10px 30px var(--shadow), 0 0 0 4px var(--accent-soft);
+		cursor: pointer;
+		transition: transform 0.2s ease, background 0.2s ease;
+	}
+	.cw-launcher:hover {
+		transform: translateY(-2px);
+		background: var(--accent-hover);
+	}
+	.cw-open .cw-launcher {
+		display: none;
+	}
+
+	.cw-panel {
+		position: fixed;
+		right: 24px;
+		bottom: 24px;
+		z-index: 1001;
+		display: flex;
+		flex-direction: column;
+		width: min(400px, calc(100vw - 32px));
+		height: min(620px, calc(100vh - 48px));
+		border: 1px solid var(--border);
+		border-radius: 18px;
+		background: var(--surface);
+		color: var(--text);
+		box-shadow: 0 24px 60px var(--shadow);
+		overflow: hidden;
+	}
+	.cw-panel[hidden] {
+		display: none;
+	}
+
+	.cw-header {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 16px 16px 14px 18px;
+		border-bottom: 1px solid var(--border);
+		background: var(--bg-alt);
+	}
+	.cw-title {
+		margin: 0 0 3px;
+		font-weight: 700;
+		font-size: 1rem;
+	}
+	.cw-subtitle {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: 0.78rem;
+		line-height: 1.4;
+	}
+	.cw-header-buttons {
+		display: flex;
+		gap: 4px;
+		align-items: flex-start;
+	}
+	.cw-icon-button {
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
+		color: var(--text-muted);
+		cursor: pointer;
+	}
+	.cw-icon-button:hover {
+		background: var(--chip);
+		color: var(--text);
+	}
+
+	.cw-messages {
+		flex: 1;
+		overflow-y: auto;
+		padding: 16px;
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+	.cw-welcome p {
+		margin: 0 0 14px;
+		color: var(--text-muted);
+		line-height: 1.6;
+		font-size: 0.92rem;
+	}
+	.cw-welcome[hidden] {
+		display: none;
+	}
+	.cw-suggestions {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.cw-suggestion {
+		padding: 10px 12px;
+		border: 1px solid var(--border);
+		border-radius: 10px;
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+		font-size: 0.88rem;
+		text-align: left;
+		cursor: pointer;
+	}
+	.cw-suggestion:hover {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
+
+	.cw-message {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		max-width: 92%;
+	}
+	.cw-user {
+		align-self: flex-end;
+		align-items: flex-end;
+	}
+	.cw-bubble {
+		padding: 10px 13px;
+		border-radius: 14px;
+		line-height: 1.55;
+		font-size: 0.92rem;
+		overflow-wrap: anywhere;
+	}
+	.cw-user .cw-bubble {
+		background: var(--accent);
+		color: var(--on-accent);
+		border-bottom-right-radius: 4px;
+		white-space: pre-wrap;
+	}
+	.cw-assistant .cw-bubble {
+		background: var(--chip);
+		border-bottom-left-radius: 4px;
+	}
+	.cw-error .cw-bubble {
+		border: 1px solid var(--border);
+		background: transparent;
+		color: var(--text-muted);
+	}
+	.cw-bubble p {
+		margin: 0;
+	}
+	.cw-bubble > :is(p, ul) + :is(p, ul) {
+		margin-top: 8px;
+	}
+	.cw-bubble > p + ul {
+		margin-top: 4px;
+	}
+	.cw-bubble ul {
+		margin: 0;
+		padding-left: 18px;
+	}
+	.cw-cite {
+		display: inline-grid;
+		place-items: center;
+		min-width: 18px;
+		height: 18px;
+		margin: 0 2px;
+		padding: 0 4px;
+		border-radius: 6px;
+		background: var(--accent-soft);
+		color: var(--accent);
+		font-size: 0.72rem;
+		font-weight: 700;
+		text-decoration: none;
+		vertical-align: 2px;
+	}
+	.cw-link {
+		color: var(--accent);
+		overflow-wrap: anywhere;
+	}
+	.cw-typing {
+		color: var(--text-muted);
+		animation: cw-pulse 1.2s ease-in-out infinite;
+	}
+	@keyframes cw-pulse {
+		50% {
+			opacity: 0.4;
+		}
+	}
+
+	.cw-sources {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		padding-left: 4px;
+		font-size: 0.8rem;
+	}
+	.cw-sources-label {
+		color: var(--text-muted);
+	}
+	.cw-source {
+		color: var(--accent);
+		text-decoration: none;
+	}
+	.cw-source:hover {
+		text-decoration: underline;
+	}
+	.cw-feedback {
+		display: flex;
+		gap: 4px;
+	}
+	.cw-feedback-button {
+		padding: 3px 7px;
+		border: 1px solid transparent;
+		border-radius: 8px;
+		background: transparent;
+		font-size: 0.85rem;
+		cursor: pointer;
+		opacity: 0.6;
+	}
+	.cw-feedback-button:hover:not(:disabled),
+	.cw-feedback-button.cw-chosen {
+		opacity: 1;
+		border-color: var(--border);
+	}
+	.cw-feedback-button:disabled:not(.cw-chosen) {
+		opacity: 0.25;
+		cursor: default;
+	}
+
+	.cw-form {
+		display: flex;
+		align-items: flex-end;
+		gap: 8px;
+		padding: 12px 12px 6px;
+		border-top: 1px solid var(--border);
+	}
+	.cw-form textarea {
+		flex: 1;
+		resize: none;
+		max-height: 120px;
+		padding: 10px 12px;
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		background: var(--bg);
+		color: var(--text);
+		font: inherit;
+		font-size: 0.92rem;
+		line-height: 1.4;
+	}
+	.cw-form textarea:focus {
+		outline: none;
+		border-color: var(--accent);
+	}
+	.cw-send {
+		display: grid;
+		place-items: center;
+		width: 42px;
+		height: 42px;
+		border: 0;
+		border-radius: 12px;
+		background: var(--accent);
+		color: var(--on-accent);
+		cursor: pointer;
+	}
+	.cw-send:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
+	.cw-footnote {
+		margin: 0;
+		padding: 0 14px 10px;
+		color: var(--text-muted);
+		font-size: 0.72rem;
+		text-align: center;
+	}
+
+	@media (max-width: 600px) {
+		.cw-launcher {
+			right: 16px;
+			bottom: 16px;
+			padding: 14px;
+		}
+		.cw-launcher-text {
+			display: none;
+		}
+		.cw-panel {
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			border-radius: 0;
+			border: 0;
+		}
+	}
+</style>

@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-12-09 · branch `feature/professional-theme`_
+_Last updated: 2026-12-18 · branch `feature/rag-chatbot`_
 
 Local working copy: `C:\kalpesh-portfolio` (the old copy inside OneDrive can't run: OneDrive locks
 `node_modules`).
@@ -23,6 +23,30 @@ Professional dark theme: deep navy background, emerald accent (`--accent`), soft
 secondary (`--secondary`). All public
 colours are CSS variables defined in `:root` in `src/pages/index.astro`; components use only
 `var(--…)`. Change the palette there. Admin pages (`/admin/*`) still use the old light/blue styles.
+
+## Feature: RAG chatbot (2026-12-18, branch `feature/rag-chatbot`)
+Full guide: `docs/chatbot/README.md` (setup, code map, evals). Learning path: `docs/chatbot/learning-path.md`.
+- **Content moved to `src/data/profile.ts`**: Hero, About, Skills, Projects, Experience, Contact and
+  the footer now read from it, and the chatbot sends it with every question. Edit content there.
+- **Code:** `src/lib/rag/` (plain TS, also used by `scripts/rag-index.ts` and `scripts/eval.ts`),
+  `src/pages/api/chat/` (streaming SSE endpoint + feedback), `src/pages/api/admin/chat/` (status,
+  re-index, gaps), `src/components/ChatWidget.astro`.
+- **DB (migrated 2026-12-18, additive):** `log_chunks` (pgvector 768 + tsvector), `chat_usage`
+  (rate limits), `chat_gaps`. Logs are indexed on save (admin POST/PUT); chunks cascade on delete.
+- **Stack:** Gemini `gemini-embedding-001` embeddings; LLM fallback Groq → Gemini → OpenRouter via
+  the OpenAI SDK; Langfuse via its HTTP ingestion API; `CHAT_MODE` classic (default) or agentic.
+- **Verified without AI keys:** type check, build, audit 0; DB indexing/hybrid search/filters/rate
+  limit/gaps against Neon with fake embeddings; classic, follow-up rewrite, abstain, 429 fallback and
+  agentic tool loop with mocked providers; chat widget (streaming, citations, source links to
+  `#log-<id>` cards) on desktop and mobile with a mocked stream.
+- **Tested with real keys (2026-12-18):** 4 logs indexed (27 chunks); `MIN_SIMILARITY` calibrated
+  to 0.62; evals: retrieval 100% / 0 false positives, classic answers 18/18, agentic 16/18; real
+  chat in the browser (desktop + mobile) incl. a follow-up question and contact links.
+  Fixes from real testing: gpt-oss writes 【1】 citations (normalized), Gemini 3 needs tool-call
+  thought signatures, the agent added wrong type filters (filters now optional + retried
+  without), Groq's 8k tokens/min limit (two Groq models + one short retry).
+- **Not yet done:** add `GEMINI_API_KEY` + `GROQ_API_KEY` in Vercel (Production + Preview)
+  before merging; Langfuse keys optional (👍/👎 buttons only appear when Langfuse is on).
 
 ## Content update (2026-12-09)
 - **Skills** (`src/components/Skills.astro`): six cards of work skills (Backend, Databases,

@@ -1,33 +1,36 @@
+---
+// Content lives in src/data/profile.ts (shared with the chatbot).
+import { contact, person } from "../data/profile";
+---
+
 <section class="hero">
   <div class="hero-content">
     <div class="profile-photo-wrapper">
       <img
         src="/Kalpesh-M-profile.jpg"
-        alt="Kalpesh M"
+        alt={person.name}
         class="profile-photo"
       />
     </div>
 
     <p class="hero-label">Hello, I'm</p>
 
-    <h1>Kalpesh M</h1>
+    <h1>{person.name}</h1>
 
-    <h2>Trainee Software Engineer</h2>
+    <h2>{person.role}</h2>
 
     <p class="hero-tagline">
-      Data Science & AI Enthusiast
+      {person.tagline}
     </p>
 
     <p class="hero-description">
-      I build backend systems and serverless APIs with Python, Flask,
-      PostgreSQL and AWS, and I'm growing into AI engineering: LLM agents,
-      RAG and production AI deployments.
+      {person.intro}
     </p>
 
-    <!-- Update this line whenever your current focus changes. -->
+    <!-- The "Now" text is person.now in src/data/profile.ts. -->
     <p class="hero-now">
       <span class="now-dot" aria-hidden="true"></span>
-      <strong>Now:</strong> FDE course · building an AI agent for my learning logs
+      <strong>Now:</strong> {person.now}
     </p>
 
     <div class="hero-buttons">
@@ -36,7 +39,7 @@
       </a>
 
       <a
-        href="https://github.com/KALPESHM7"
+        href={contact.github}
         target="_blank"
         rel="noopener noreferrer"
         class="btn secondary"
@@ -45,7 +48,7 @@
       </a>
 
       <a
-        href="/Kalpesh-M-Resume.pdf"
+        href={person.resumeUrl}
         target="_blank"
         rel="noopener noreferrer"
         class="btn resume"

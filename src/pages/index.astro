@@ -7,9 +7,10 @@ import Projects from "../components/Projects.astro";
 import LearningLogs from "../components/LearningLogs.astro";
 import Experience from "../components/Experience.astro";
 import Contact from "../components/Contact.astro";
+import ChatWidget from "../components/ChatWidget.astro";
+import { contact, person } from "../data/profile";
 
-const name = "Kalpesh M";
-const role = "Trainee Software Engineer";
+const { name, role } = person;
 ---
 
 <!doctype html>
@@ -37,6 +38,8 @@ const role = "Trainee Software Engineer";
       <Contact />
     </main>
 
+    <ChatWidget />
+
     <footer class="footer">
       <div class="footer-container">
         <div class="footer-main">
@@ -48,8 +51,7 @@ const role = "Trainee Software Engineer";
             </p>
 
             <p class="footer-description">
-              Building practical software, backend systems, AI-powered
-              applications and data-driven solutions.
+              {person.footerDescription}
             </p>
           </div>
 
@@ -58,7 +60,7 @@ const role = "Trainee Software Engineer";
 
             <div class="social-icons">
               <a
-                href="https://github.com/KALPESHM7"
+                href={contact.github}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="GitHub"
@@ -68,7 +70,7 @@ const role = "Trainee Software Engineer";
               </a>
 
               <a
-                href="https://www.linkedin.com/in/kalpeshm22/"
+                href={contact.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="LinkedIn"
@@ -78,7 +80,7 @@ const role = "Trainee Software Engineer";
               </a>
 
               <a
-                href="mailto:kalpeshm2203@gmail.com"
+                href={`mailto:${contact.email}`}
                 aria-label="Email"
                 title="Email"
               >
@@ -86,7 +88,7 @@ const role = "Trainee Software Engineer";
               </a>
 
               <a
-                href="/Kalpesh-M-Resume.pdf"
+                href={person.resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Resume (PDF)"
