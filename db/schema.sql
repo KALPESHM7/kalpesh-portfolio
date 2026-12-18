@@ -33,3 +33,54 @@ ALTER TABLE learning_logs ALTER COLUMN tech_terms SET DEFAULT '[]';
 
 CREATE INDEX IF NOT EXISTS learning_logs_date_idx
   ON learning_logs (log_date DESC, created_at DESC);
+
+-- ---------------------------------------------------------------------------
+-- Chatbot (RAG). See docs/chatbot/. All additive; the tables above are untouched.
+-- ---------------------------------------------------------------------------
+
+-- Topic 5: pgvector adds the "vector" column type and similarity search.
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- Topic 4: each learning log is split into chunks (one per takeaway, plus tech
+-- terms and notes). Each chunk stores its text, its embedding, and a copy of the
+-- log's metadata (date, type, tags) for filtering (topic 16).
+CREATE TABLE IF NOT EXISTS log_chunks (
+  id               BIGSERIAL   PRIMARY KEY,
+  log_id           INTEGER     NOT NULL REFERENCES learning_logs (id) ON DELETE CASCADE,
+  position         SMALLINT    NOT NULL,
+  kind             TEXT        NOT NULL,             -- takeaway | terms | notes
+  content          TEXT        NOT NULL,
+  embedding        vector(768) NOT NULL,             -- topic 3
+  embedding_model  TEXT        NOT NULL,             -- re-index when the model changes
+  log_date         DATE        NOT NULL,
+  log_type         TEXT        NOT NULL,
+  tags             TEXT[]      NOT NULL DEFAULT '{}',
+  -- Topic 6: full-text search vector, kept up to date by Postgres itself.
+  tsv              tsvector    GENERATED ALWAYS AS (to_tsvector('english', content)) STORED,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (log_id, position)
+);
+
+-- Topic 5: HNSW index for fast approximate nearest-neighbour search (cosine distance).
+CREATE INDEX IF NOT EXISTS log_chunks_embedding_idx
+  ON log_chunks USING hnsw (embedding vector_cosine_ops);
+-- Topic 6: GIN index for fast keyword search.
+CREATE INDEX IF NOT EXISTS log_chunks_tsv_idx ON log_chunks USING gin (tsv);
+
+-- Topic 12: rate-limit counters. bucket = "hour:<hashed ip>", "day:<hashed ip>" or "global".
+CREATE TABLE IF NOT EXISTS chat_usage (
+  bucket        TEXT        NOT NULL,
+  window_start  TIMESTAMPTZ NOT NULL,
+  count         INTEGER     NOT NULL DEFAULT 0,
+  PRIMARY KEY (bucket, window_start)
+);
+
+-- Topic 14: questions the bot couldn't answer ("gaps"), shown on the admin page.
+CREATE TABLE IF NOT EXISTS chat_gaps (
+  id            SERIAL      PRIMARY KEY,
+  question      TEXT        NOT NULL,
+  question_key  TEXT        NOT NULL UNIQUE,         -- lowercased, for counting repeats
+  times_asked   INTEGER     NOT NULL DEFAULT 1,
+  first_asked   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_asked    TIMESTAMPTZ NOT NULL DEFAULT now()
+);

@@ -4,6 +4,7 @@ import { deleteLog, getLog, updateLog } from "../../../../lib/server/db";
 import { deleteImage, uploadImage } from "../../../../lib/server/images";
 import { errorResponse, noStore } from "../../../../lib/server/respond";
 import { parseId, parseLogForm } from "../../../../lib/server/validate";
+import { indexLogSafely } from "../../../../lib/server/rag";
 
 export const prerender = false;
 
@@ -31,7 +32,8 @@ export const PUT: APIRoute = async ({ params, request, cookies }) => {
 		if (existing.image_url && existing.image_url !== imageUrl) {
 			await deleteImage(existing.image_url);
 		}
-		return Response.json(log, { headers: noStore });
+		const chat = await indexLogSafely(log); // chatbot search index
+		return Response.json({ ...log, chat }, { headers: noStore });
 	} catch (error) {
 		await deleteImage(newImageUrl);
 		return errorResponse(error, "PUT /api/admin/logs/[id]");
@@ -44,6 +46,7 @@ export const DELETE: APIRoute = async ({ params, cookies }) => {
 		const deleted = await deleteLog(parseId(params.id));
 		if (!deleted) return notFound();
 		await deleteImage(deleted.image_url);
+		// Its chatbot chunks are removed by the database (ON DELETE CASCADE).
 		return new Response(null, { status: 204 });
 	} catch (error) {
 		return errorResponse(error, "DELETE /api/admin/logs/[id]");

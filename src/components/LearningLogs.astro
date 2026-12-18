@@ -123,6 +123,7 @@
 
 	function card(log: LearningLog) {
 		const article = el("article", isRecap(log) ? "ll-card ll-card-recap" : "ll-card");
+		article.id = `log-${log.id}`; // the chatbot's source links point here
 
 		const top = el("div", "ll-card-top");
 		top.append(el("span", `ll-badge ll-badge-${log.log_type}`, LOG_TYPE_LABELS[log.log_type]));
@@ -279,15 +280,50 @@
 				(a, b) => b.log_date.localeCompare(a.log_date) || b.created_at.localeCompare(a.created_at),
 			);
 			render();
+			showLinkedLog();
 		} catch {
 			statusEl.textContent = "Learning logs couldn't be loaded right now. Please try again later.";
 		}
 	}
 
+	// A link to #log-<id> (e.g. a source in the chatbot) shows that card: clear the
+	// filter, expand the row, scroll to the card and highlight it.
+	function showLinkedLog() {
+		const id = location.hash.match(/^#log-(\d+)$/)?.[1];
+		if (!id || !logs.length) return;
+		filter = "all";
+		expanded = true;
+		render();
+		const target = document.getElementById(`log-${id}`);
+		if (!target) return;
+		// Tall cards (phones) line up with their top; short ones are centred.
+		const tall = target.offsetHeight > window.innerHeight * 0.8;
+		target.scrollIntoView({ behavior: "smooth", block: tall ? "start" : "center", inline: "center" });
+		target.classList.remove("ll-highlight");
+		void target.offsetWidth; // restart the animation
+		target.classList.add("ll-highlight");
+	}
+	window.addEventListener("hashchange", showLinkedLog);
+
 	load();
 </script>
 
 <style is:global>
+	.ll-card {
+		scroll-margin-top: 90px; /* stay clear of the sticky navbar */
+	}
+	.ll-highlight {
+		animation: ll-highlight 2.4s ease-out;
+	}
+	@keyframes ll-highlight {
+		0%,
+		60% {
+			box-shadow: 0 0 0 3px var(--accent), 0 0 30px var(--accent-glow);
+		}
+		100% {
+			box-shadow: 0 0 0 3px transparent;
+		}
+	}
 	.learning-logs {
 		background: var(--bg-alt);
 	}
