@@ -147,6 +147,43 @@ Tip: for each topic, first learn the idea, then read the code for it in this rep
 - **Trade-offs:** better answers vs more LLM calls (slower, uses more free quota); measure it with evals.
 - **In our project:** version 2 of ③, after version 1 works.
 
+## Stage 5: Article agent with LangGraph (docs/article-agent/)
+
+### 17. LangGraph basics: state, nodes, edges
+- **StateGraph and state:** one typed object every step reads and updates (`Annotation.Root`), and reducers that decide how updates merge.
+- **Nodes:** plain async functions that return partial state updates.
+- **Edges:** fixed edges (`write → editor`) and conditional edges (a function picks the next node).
+- **Compile and invoke:** `compile()`, `invoke(input, { configurable: { thread_id } })`, `getState()`.
+- **In our project:** `src/lib/agent/graph.ts` (load → plan → write → editor → linkedinPost → review → publish).
+
+### 18. Prompt chaining and reflection (writer + critic)
+- **Prompt chaining:** splitting one big task into steps (plan → write) with focused prompts.
+- **Structured output:** asking for JSON (outline, critique) and validating it.
+- **Reflection / evaluator-optimizer:** a critic checks the draft and sends it back with issues; cap the loop.
+- **Rule checks + LLM checks:** cheap deterministic checks first, the LLM for faithfulness.
+- **In our project:** the `editor` node and `MAX_AUTO_REWRITES`.
+
+### 19. Checkpointing and durable execution
+- **Checkpointer:** state saved after every node (`PostgresSaver` in Neon, `MemorySaver` in evals).
+- **Threads:** one `thread_id` per article; every run of it continues the same history.
+- **Resuming after failures:** `invoke(null)` continues from the last finished step.
+- **Serverless fit:** each click is one short request; nothing runs in between.
+- **In our project:** `src/lib/agent/run.ts`, the "Retry" button.
+
+### 20. Human in the loop
+- **interrupt():** pause the graph and hand a value to a human; `Command({ resume })` continues it.
+- **Command({ goto, update }):** a node decides where to go next (approve → publish, revise → write, reject → end).
+- **Re-run on resume:** the paused node runs again from its start, so no side effects before `interrupt()`.
+- **Approve, edit, reject patterns:** letting the human change the content, not just say yes or no.
+- **In our project:** the `review` node and the admin page's Approve / Request changes / Reject.
+
+### 21. Publishing integrations: OAuth 2.0 and APIs
+- **OAuth 2.0 authorization code flow:** redirect, consent, code, token exchange, `state` against CSRF.
+- **Access and refresh tokens:** expiry (LinkedIn about 60 days), storing tokens encrypted (AES-GCM).
+- **Platform rules:** LinkedIn's Posts API, version headers and text escaping; why Medium needs a manual import (its API is closed to new users) and what a canonical URL is.
+- **Undo:** unpublish deletes the LinkedIn post too.
+- **In our project:** `src/lib/agent/linkedin.ts`, `/api/admin/linkedin/*`.
+
 ---
 
 ## Build phases (what gets built when)
@@ -157,3 +194,4 @@ Tip: for each topic, first learn the idea, then read the code for it in this rep
 | 2. Chat | `/api/chat`, streaming, memory, guardrails, rate limits, chat widget | 8–12 |
 | 3. Quality | Langfuse tracing, eval test set, gaps list | 13–14 |
 | 4. Agentic | tools, metadata filters | 15–16 |
+| 5. Article agent | LangGraph graph, review on the admin page, article pages, LinkedIn, article evals | 17–21 |

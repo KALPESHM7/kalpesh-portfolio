@@ -203,6 +203,13 @@
 			article.append(details);
 		}
 
+		// The full article written from this log (article agent), if published.
+		if (log.article_slug && /^[a-z0-9-]+$/.test(log.article_slug)) {
+			const link = el("a", "ll-article-link", "Read the full article →");
+			link.href = `/articles/${log.article_slug}`;
+			article.append(link);
+		}
+
 		return article;
 	}
 
@@ -526,6 +533,16 @@
 		margin: 0;
 		font-size: 20px;
 		color: var(--text);
+	}
+	.ll-article-link {
+		display: inline-block;
+		margin-top: 14px;
+		color: var(--accent);
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.ll-article-link:hover {
+		color: var(--accent-hover);
 	}
 	.ll-source {
 		margin: 0;

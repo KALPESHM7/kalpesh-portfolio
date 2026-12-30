@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-12-18 · branch `feature/rag-chatbot`_
+_Last updated: 2026-12-30 · branch `feature/article-agent` (stacked on `feature/rag-chatbot`)_
 
 Local working copy: `C:\kalpesh-portfolio` (the old copy inside OneDrive can't run: OneDrive locks
 `node_modules`).
@@ -23,6 +23,22 @@ Professional dark theme: deep navy background, emerald accent (`--accent`), soft
 secondary (`--secondary`). All public
 colours are CSS variables defined in `:root` in `src/pages/index.astro`; components use only
 `var(--…)`. Change the palette there. Admin pages (`/admin/*`) still use the old light/blue styles.
+
+## Feature: Article agent (2026-12-30, branch `feature/article-agent`)
+Guide: `docs/article-agent/README.md`. A LangGraph graph turns a learning log into an article + LinkedIn
+post; you review it on the admin page (human in the loop), then it's published at `/articles/<slug>`.
+- **Code:** `src/lib/agent/` (graph, prompts, run, articles, linkedin, markdown), `src/pages/api/admin/articles/`,
+  `src/pages/api/admin/linkedin/`, `src/pages/articles/`, Articles section + "Create an article" checkbox on the
+  admin page, "Read the full article" on log cards, "Articles" in the navbar.
+- **DB (migrated 2026-12-30, additive):** `articles`, `integrations` (encrypted LinkedIn token), LangGraph
+  checkpoints in schema `langgraph`.
+- **Config:** `site` and `maxDuration: 60` in astro.config.mjs; optional `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`,
+  `LINKEDIN_API_VERSION`.
+- **Medium:** API closed to new users, so it's a manual "Import to Medium" (canonical stays on the portfolio).
+- **Tested:** draft → request changes → approve → unpublish → delete, checkbox on save, reject, retry after a
+  failure (continues from the checkpoint), in the browser and by script with real AI; LinkedIn OAuth, token
+  refresh, posting, text escaping and delete against a fake LinkedIn server; `npm run eval:articles` 4/4.
+- **Not yet done:** a real LinkedIn app (needs a LinkedIn Page). Test it after the user creates one.
 
 ## Feature: RAG chatbot (2026-12-18, branch `feature/rag-chatbot`)
 Full guide: `docs/chatbot/README.md` (setup, code map, evals). Learning path: `docs/chatbot/learning-path.md`.

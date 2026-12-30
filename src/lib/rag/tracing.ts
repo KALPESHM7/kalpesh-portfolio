@@ -33,12 +33,15 @@ export class Trace {
 	private readonly name: string;
 	private readonly input: unknown;
 	private readonly tags: string[];
+	private readonly sessionId?: string;
 
-	constructor(config: RagConfig, name: string, input: unknown, tags: string[] = []) {
+	// sessionId groups several traces in Langfuse (e.g. every run of one article).
+	constructor(config: RagConfig, name: string, input: unknown, tags: string[] = [], sessionId?: string) {
 		this.config = config.langfuse;
 		this.name = name;
 		this.input = input;
 		this.tags = tags;
+		this.sessionId = sessionId;
 	}
 
 	get enabled() {
@@ -81,6 +84,7 @@ export class Trace {
 				output,
 				metadata,
 				tags: this.tags,
+				sessionId: this.sessionId,
 			}),
 			...this.observations.map((o) =>
 				event(o.type === "generation" ? "generation-create" : "span-create", {

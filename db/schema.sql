@@ -84,3 +84,42 @@ CREATE TABLE IF NOT EXISTS chat_gaps (
   first_asked   TIMESTAMPTZ NOT NULL DEFAULT now(),
   last_asked    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- ---------------------------------------------------------------------------
+-- Article agent (docs/article-agent/): AI-drafted articles from learning logs.
+-- LangGraph saves its own run state (checkpoints) in the "langgraph" schema;
+-- scripts/migrate.mjs creates those tables.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS articles (
+  id                BIGSERIAL   PRIMARY KEY,
+  log_id            INTEGER     REFERENCES learning_logs (id) ON DELETE SET NULL,
+  thread_id         UUID        NOT NULL UNIQUE,  -- the LangGraph run for this article
+  status            TEXT        NOT NULL DEFAULT 'drafting'
+                    CHECK (status IN ('drafting', 'awaiting_review', 'publishing', 'published', 'rejected', 'unpublished', 'failed')),
+  title             TEXT,
+  subtitle          TEXT,
+  slug              TEXT        UNIQUE,
+  markdown          TEXT,
+  linkedin_text     TEXT,
+  critique          JSONB,
+  post_to_linkedin  BOOLEAN     NOT NULL DEFAULT false,
+  linkedin_post_urn TEXT,
+  linkedin_error    TEXT,
+  medium_url        TEXT,
+  error             TEXT,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  published_at      TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS articles_log_id_idx ON articles (log_id);
+CREATE INDEX IF NOT EXISTS articles_published_idx ON articles (published_at DESC) WHERE status = 'published';
+
+-- Connected accounts (LinkedIn). The token is encrypted (AES-256-GCM).
+CREATE TABLE IF NOT EXISTS integrations (
+  name            TEXT        PRIMARY KEY,
+  account_id      TEXT        NOT NULL,
+  account_name    TEXT,
+  token_encrypted TEXT        NOT NULL,
+  expires_at      TIMESTAMPTZ,
+  connected_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);

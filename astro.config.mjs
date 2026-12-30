@@ -7,7 +7,12 @@ import vercel from '@astrojs/vercel';
 // The site stays static by default. Only routes that export
 // `prerender = false` (the admin page and /api/*) run as Vercel functions.
 export default defineConfig({
-  adapter: vercel(),
+  // The public address. Article links, canonical URLs and LinkedIn posts use it.
+  // Change it here if you add a custom domain.
+  site: 'https://kalpesh-portfolio-two.vercel.app',
+
+  // 60 s per function: the article agent needs ~15-40 s to draft an article.
+  adapter: vercel({ maxDuration: 60 }),
 
   env: {
     schema: {
@@ -47,6 +52,14 @@ export default defineConfig({
       CHAT_LIMIT_PER_DAY: envField.string({ context: 'server', access: 'secret', optional: true }),
       // Optional rate limit.
       CHAT_LIMIT_GLOBAL_PER_DAY: envField.string({ context: 'server', access: 'secret', optional: true }),
+
+      // ---- Article agent (docs/article-agent/) ----
+      // Optional: LinkedIn app (linkedin.com/developers) to share articles on LinkedIn.
+      LINKEDIN_CLIENT_ID: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Optional: LinkedIn app secret.
+      LINKEDIN_CLIENT_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Optional: LinkedIn API version (YYYYMM). Default: two months ago.
+      LINKEDIN_API_VERSION: envField.string({ context: 'server', access: 'secret', optional: true }),
     },
   },
 });

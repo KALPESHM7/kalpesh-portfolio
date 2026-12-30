@@ -1,0 +1,176 @@
+---
+import ArticleLayout from "../../components/ArticleLayout.astro";
+import { getPublishedArticle, type Article } from "../../lib/agent/articles";
+import { excerpt, renderMarkdown, wordCount } from "../../lib/agent/markdown";
+import { articleUrl, SITE_URL } from "../../lib/server/agent";
+import { getRag } from "../../lib/server/rag";
+import { person } from "../../data/profile";
+
+// One article. Rendered on request and cached by Vercel's CDN for 5 minutes, so
+// publishing or unpublishing shows up within a few minutes without a rebuild.
+export const prerender = false;
+
+const slug = Astro.params.slug ?? "";
+let article: Article | null = null;
+if (/^[a-z0-9-]{1,90}$/.test(slug)) {
+	try {
+		article = await getPublishedArticle(getRag().sql, slug);
+	} catch (error) {
+		console.error("Article load failed", slug, error);
+	}
+}
+
+if (!article) {
+	Astro.response.status = 404;
+	Astro.response.headers.set("Cache-Control", "public, s-maxage=60");
+} else {
+	Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=86400");
+}
+
+const html = article ? renderMarkdown(article.markdown ?? "") : "";
+const minutes = article ? Math.max(1, Math.round(wordCount(article.markdown ?? "") / 220)) : 0;
+const published = article?.published_at
+	? new Date(article.published_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
+	: "";
+---
+
+{
+	article ? (
+		<ArticleLayout
+			title={`${article.title} | ${person.name}`}
+			description={article.subtitle || excerpt(article.markdown ?? "")}
+			canonical={articleUrl(article.slug!)}
+			image={article.cover_image}
+			type="article"
+			publishedTime={article.published_at}
+		>
+			<article>
+				<p class="meta">
+					{published} · {minutes} min read
+				</p>
+				<h1>{article.title}</h1>
+				{article.subtitle && <p class="subtitle">{article.subtitle}</p>}
+				<p class="byline">
+					By <a href="/">{person.name}</a>
+					{article.log_id && (
+						<>
+							{" "}
+							· from my learning log <a href={`/#log-${article.log_id}`}>“{article.log_title}”</a>
+						</>
+					)}
+				</p>
+				{article.cover_image && <img class="cover" src={article.cover_image} alt="" />}
+				<div class="prose" set:html={html} />
+				<aside class="also">
+					{article.medium_url && (
+						<a href={article.medium_url} target="_blank" rel="noopener noreferrer">
+							Also on Medium ↗
+						</a>
+					)}
+					<a href="/articles">More articles →</a>
+				</aside>
+			</article>
+		</ArticleLayout>
+	) : (
+		<ArticleLayout title={`Article not found | ${person.name}`} description="This article doesn't exist or was taken down." canonical={`${SITE_URL}/articles`}>
+			<h1>Article not found</h1>
+			<p>
+				This article doesn't exist or was taken down. See <a href="/articles">all articles</a>.
+			</p>
+		</ArticleLayout>
+	)
+}
+
+<style>
+	.meta {
+		color: var(--text-muted);
+		font-size: 0.9rem;
+		margin: 0 0 10px;
+	}
+	h1 {
+		font-size: clamp(2rem, 5vw, 2.7rem);
+		line-height: 1.2;
+		margin: 0 0 12px;
+	}
+	.subtitle {
+		color: var(--text-soft);
+		font-size: 1.2rem;
+		margin: 0 0 16px;
+	}
+	.byline {
+		color: var(--text-muted);
+		margin: 0 0 28px;
+	}
+	.cover {
+		width: 100%;
+		border-radius: 14px;
+		border: 1px solid var(--border);
+		margin-bottom: 28px;
+	}
+	.prose {
+		font-size: 1.08rem;
+		line-height: 1.8;
+		color: var(--text-soft);
+		overflow-wrap: break-word;
+	}
+	.prose :global(h2) {
+		color: var(--text);
+		font-size: 1.5rem;
+		line-height: 1.3;
+		margin: 2.2em 0 0.6em;
+	}
+	.prose :global(h3) {
+		color: var(--text);
+		font-size: 1.2rem;
+		margin: 1.8em 0 0.5em;
+	}
+	.prose :global(p),
+	.prose :global(ul),
+	.prose :global(ol) {
+		margin: 0 0 1.1em;
+	}
+	.prose :global(li) {
+		margin-bottom: 0.4em;
+	}
+	.prose :global(strong) {
+		color: var(--text);
+	}
+	.prose :global(code) {
+		background: var(--raised);
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		padding: 0.1em 0.35em;
+		font-size: 0.9em;
+	}
+	.prose :global(pre) {
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 10px;
+		padding: 16px;
+		overflow-x: auto;
+	}
+	.prose :global(pre code) {
+		background: none;
+		border: 0;
+		padding: 0;
+	}
+	.prose :global(blockquote) {
+		border-left: 3px solid var(--accent);
+		margin: 0 0 1.1em;
+		padding: 0.2em 0 0.2em 1em;
+		color: var(--text-muted);
+	}
+	.prose :global(img) {
+		max-width: 100%;
+		border-radius: 10px;
+	}
+	.also {
+		display: flex;
+		justify-content: space-between;
+		gap: 16px;
+		flex-wrap: wrap;
+		margin-top: 40px;
+		padding-top: 24px;
+		border-top: 1px solid var(--border);
+	}
+</style>
