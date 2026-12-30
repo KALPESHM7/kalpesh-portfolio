@@ -113,6 +113,11 @@ const takeawayHints = [
 						<textarea id="notes" name="notes" rows="3" maxlength={LIMITS.notes} placeholder="Anything extra, in your own words (optional)"></textarea>
 					</div>
 
+					<div class="row create-article">
+						<label class="check"><input type="checkbox" id="create-article" /> ✍ Create an article from this entry</label>
+						<p class="hint">The AI agent drafts a blog article and a LinkedIn post (about 15-40 s). Nothing is published until you approve it in the Articles section below.</p>
+					</div>
+
 					<p id="form-error" class="error" role="alert" hidden></p>
 
 					<div class="actions">
@@ -125,6 +130,29 @@ const takeawayHints = [
 			<section>
 				<h2>Entries <span id="count" class="muted"></span></h2>
 				<div id="entries" class="entries"><p class="muted">Loading…</p></div>
+			</section>
+
+			<section>
+				<h2>Chatbot</h2>
+				<div class="card chat-admin">
+					<p id="chat-status" class="muted">Loading…</p>
+					<div class="actions">
+						<button type="button" class="btn small" id="chat-index">Index new &amp; edited entries</button>
+						<button type="button" class="btn small" id="chat-reindex-all">Re-index all</button>
+					</div>
+					<h3>Questions it couldn't answer <span id="gap-count" class="muted"></span></h3>
+					<p class="hint">Ideas for your next learning logs. Remove a question once you've written about it.</p>
+					<div id="gaps" class="gaps"></div>
+				</div>
+			</section>
+
+			<section id="articles">
+				<h2>Articles <span id="article-count" class="muted"></span></h2>
+				<div class="card agent-admin">
+					<p id="agent-status" class="muted">Loading…</p>
+					<div id="linkedin-box" class="linkedin-box"></div>
+				</div>
+				<div id="articles-list" class="articles"><p class="muted">Loading…</p></div>
 			</section>
 		</main>
 
@@ -148,6 +176,8 @@ const takeawayHints = [
 		type LearningLog,
 		type TechTerm,
 	} from "../../lib/learning-logs";
+	import type { Article } from "../../lib/agent/articles";
+	import { renderMarkdown, wordCount } from "../../lib/agent/markdown";
 
 	const form = document.getElementById("log-form") as HTMLFormElement;
 	const dateInput = form.elements.namedItem("log_date") as HTMLInputElement;
@@ -354,13 +384,18 @@ const takeawayHints = [
 		saveButton.disabled = true;
 		saveButton.textContent = "Saving…";
 		try {
-			await api(id ? `/api/admin/logs/${id}` : "/api/admin/logs", {
+			const saved = await api(id ? `/api/admin/logs/${id}` : "/api/admin/logs", {
 				method: id ? "PUT" : "POST",
 				body: data,
 			});
 			toast(id ? "✓ Changes saved" : "✓ Entry saved");
+			const createFor: LearningLog | null = createArticleBox.checked && saved?.id ? saved : null;
+			createArticleBox.checked = false;
+			if (saved?.chat && !saved.chat.indexed) alert(`Saved, but the chatbot couldn't index it yet:\n${saved.chat.error}\n\nUse "Index new & edited entries" in the Chatbot section to retry.`);
 			resetForm();
 			await loadEntries();
+			await loadChat();
+			if (createFor) void startArticle(createFor.id, createFor.title);
 		} catch (error) {
 			showError((error as Error).message);
 		} finally {
@@ -405,11 +440,18 @@ const takeawayHints = [
 						if (idInput.value === String(log.id)) resetForm();
 						toast("Entry deleted");
 						await loadEntries();
+						await loadChat();
 					} catch (error) {
 						alert((error as Error).message);
 					}
 				});
-				actions.append(edit, remove);
+				const write = el("button", "btn small", "✍ Article");
+				write.type = "button";
+				write.title = "Ask the AI agent to draft an article from this entry";
+				write.addEventListener("click", () => {
+					if (confirm(`Create an AI article draft from “${log.title}”?\nNothing is published until you approve it.`)) void startArticle(log.id, log.title);
+				});
+				actions.append(write, edit, remove);
 				item.append(body, actions);
 				return item;
 			}),
@@ -425,8 +467,469 @@ const takeawayHints = [
 		}
 	}
 
+	// ---------- chatbot (status, indexing, gaps) ----------
+
+	const chatStatus = document.getElementById("chat-status") as HTMLElement;
+	const gapsBox = document.getElementById("gaps") as HTMLElement;
+	const gapCount = document.getElementById("gap-count") as HTMLElement;
+
+	interface ChatAdmin {
+		missingSettings: string[];
+		mode: string;
+		tracing: boolean;
+		chunks: number;
+		needsIndex: { id: number; title: string }[];
+		gaps: { id: number; question: string; times_asked: number; last_asked: string }[];
+	}
+
+	async function loadChat() {
+		try {
+			const chat: ChatAdmin = await api("/api/admin/chat");
+			const parts = [
+				chat.missingSettings.length ? `⚠ Not set up: add ${chat.missingSettings.join(", ")} to .env / Vercel.` : "✓ Chatbot is set up.",
+				`Mode: ${chat.mode}.`,
+				`${chat.chunks} chunks indexed.`,
+				chat.needsIndex.length ? `${chat.needsIndex.length} entr${chat.needsIndex.length === 1 ? "y needs" : "ies need"} indexing.` : "All entries indexed.",
+				chat.tracing ? "Langfuse tracing on." : "Langfuse tracing off.",
+			];
+			chatStatus.textContent = parts.join(" ");
+			gapCount.textContent = `(${chat.gaps.length})`;
+			if (!chat.gaps.length) {
+				gapsBox.replaceChildren(el("p", "muted", "None yet."));
+				return;
+			}
+			gapsBox.replaceChildren(
+				...chat.gaps.map((gap) => {
+					const row = el("div", "gap");
+					const text = el("div");
+					text.append(el("p", "gap-question", gap.question), el("p", "muted", `Asked ${gap.times_asked}× · last ${new Date(gap.last_asked).toLocaleDateString("en-GB")}`));
+					const remove = el("button", "btn small", "Remove");
+					remove.type = "button";
+					remove.addEventListener("click", async () => {
+						await api(`/api/admin/chat/gaps/${gap.id}`, { method: "DELETE" }).catch((e) => alert(e.message));
+						await loadChat();
+					});
+					row.append(text, remove);
+					return row;
+				}),
+			);
+		} catch (error) {
+			chatStatus.textContent = `Chatbot status unavailable: ${(error as Error).message}`;
+		}
+	}
+
+	async function reindex(all: boolean, button: HTMLButtonElement) {
+		if (all && !confirm("Re-index every entry? This re-creates all chatbot embeddings.")) return;
+		const label = button.textContent;
+		button.disabled = true;
+		button.textContent = "Indexing…";
+		try {
+			const result: { indexed: number; failed: string[] } = await api(`/api/admin/chat/reindex${all ? "?all=1" : ""}`, { method: "POST" });
+			toast(`✓ Indexed ${result.indexed} entr${result.indexed === 1 ? "y" : "ies"}`);
+			if (result.failed.length) alert(`Some entries failed:\n${result.failed.join("\n")}`);
+		} catch (error) {
+			alert((error as Error).message);
+		} finally {
+			button.disabled = false;
+			button.textContent = label;
+			await loadChat();
+		}
+	}
+	const indexButton = document.getElementById("chat-index") as HTMLButtonElement;
+	const reindexAllButton = document.getElementById("chat-reindex-all") as HTMLButtonElement;
+	indexButton.addEventListener("click", () => reindex(false, indexButton));
+	reindexAllButton.addEventListener("click", () => reindex(true, reindexAllButton));
+
+
+	// ---------- articles (article agent, docs/article-agent/) ----------
+
+	const articlesBox = document.getElementById("articles-list") as HTMLElement;
+	const articleCount = document.getElementById("article-count") as HTMLElement;
+	const agentStatus = document.getElementById("agent-status") as HTMLElement;
+	const linkedinBox = document.getElementById("linkedin-box") as HTMLElement;
+	const createArticleBox = document.getElementById("create-article") as HTMLInputElement;
+
+	interface LinkedInStatus {
+		configured: boolean;
+		connected: boolean;
+		name: string | null;
+		expiresAt: string | null;
+		expired: boolean;
+	}
+
+	let articles: Article[] = [];
+	let linkedin: LinkedInStatus | null = null;
+	let siteUrl = "";
+	let pollTimer = 0;
+	const drafting = new Set<number>(); // log ids being drafted from this page
+	const expanded = new Set<number>(); // article ids opened in the list
+
+	const STATUS_LABELS: Record<Article["status"], string> = {
+		drafting: "✍ Drafting",
+		awaiting_review: "👀 Needs your review",
+		publishing: "⏳ Publishing",
+		published: "✓ Published",
+		rejected: "Rejected",
+		unpublished: "Unpublished",
+		failed: "⚠ Failed",
+	};
+	const isStale = (a: Article) => Date.now() - new Date(a.updated_at).getTime() > 3 * 60_000;
+	const linkedInReady = () => Boolean(linkedin?.connected && !linkedin.expired);
+	const post = (path: string, body: unknown = {}) =>
+		api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+	async function loadArticles() {
+		try {
+			const data: { missingSettings: string[]; articles: Article[]; linkedin: LinkedInStatus | null; siteUrl: string } = await api("/api/admin/articles");
+			articles = data.articles;
+			linkedin = data.linkedin;
+			siteUrl = data.siteUrl;
+			agentStatus.textContent = data.missingSettings.length
+				? `⚠ Not set up: add ${data.missingSettings.join(", ")} to .env / Vercel.`
+				: "✓ Article agent is ready. Tick “Create an article” when you save an entry, or use ✍ Article on any entry.";
+			renderLinkedIn();
+			renderArticles();
+			// While the agent is working (here or in another tab), refresh every 5 s.
+			clearTimeout(pollTimer);
+			if (articles.some((a) => (a.status === "drafting" || a.status === "publishing") && !isStale(a))) pollTimer = window.setTimeout(loadArticles, 5000);
+		} catch (error) {
+			agentStatus.textContent = `Articles unavailable: ${(error as Error).message}`;
+		}
+	}
+
+	function renderLinkedIn() {
+		linkedinBox.replaceChildren();
+		if (!linkedin) return;
+		if (!linkedin.configured) {
+			linkedinBox.append(el("p", "muted", "LinkedIn (optional): not set up. Add LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET to share articles on LinkedIn (see docs/article-agent/README.md)."));
+			return;
+		}
+		const text = linkedin.connected
+			? linkedin.expired
+				? "LinkedIn: the connection expired. Reconnect to keep sharing."
+				: `LinkedIn: connected as ${linkedin.name ?? "you"}${linkedin.expiresAt ? ` (until ${new Date(linkedin.expiresAt).toLocaleDateString("en-GB")})` : ""}.`
+			: "LinkedIn: not connected.";
+		const row = el("div", "linkedin-row");
+		row.append(el("p", undefined, text));
+		const connect = el("a", "btn small", linkedin.connected ? "Reconnect LinkedIn" : "Connect LinkedIn");
+		connect.href = "/api/admin/linkedin/connect";
+		row.append(connect);
+		if (linkedin.connected) {
+			row.append(
+				actionButton("Disconnect", "danger", async () => {
+					if (!confirm("Disconnect LinkedIn? Approved articles will no longer be shared there.")) return;
+					await post("/api/admin/linkedin/disconnect");
+				}),
+			);
+		}
+		linkedinBox.append(row);
+	}
+
+	async function startArticle(logId: number, title: string) {
+		if (drafting.has(logId)) return;
+		drafting.add(logId);
+		renderArticles();
+		document.getElementById("articles")?.scrollIntoView({ behavior: "smooth", block: "start" });
+		setTimeout(loadArticles, 1500); // show the new "Drafting" row
+		try {
+			const article: Article = await post("/api/admin/articles", { logId, postToLinkedIn: linkedInReady() });
+			expanded.add(article.id);
+			toast(article.status === "awaiting_review" ? "✓ Draft ready for your review" : "The agent hit a problem; see Articles");
+		} catch (error) {
+			alert(`Couldn't create the article for “${title}”:\n${(error as Error).message}`);
+		} finally {
+			drafting.delete(logId);
+			await loadArticles();
+		}
+	}
+
+	// A button that disables its row while working, then reloads the list.
+	function actionButton(label: string, className: string, run: () => Promise<unknown>) {
+		const button = el("button", `btn small ${className}`, label);
+		button.type = "button";
+		button.addEventListener("click", async () => {
+			const row = button.parentElement?.querySelectorAll("button") ?? [];
+			row.forEach((b) => (b.disabled = true));
+			button.textContent = "Working…";
+			try {
+				await run();
+			} catch (error) {
+				alert((error as Error).message);
+			} finally {
+				row.forEach((b) => (b.disabled = false));
+				button.textContent = label;
+				await loadArticles();
+			}
+		});
+		return button;
+	}
+
+	function field(label: string, control: HTMLElement, extra?: HTMLElement) {
+		const wrap = el("label", "field");
+		wrap.append(el("span", "field-label", label), control);
+		if (extra) wrap.append(extra);
+		return wrap;
+	}
+
+	function renderArticles() {
+		articleCount.textContent = `(${articles.length})`;
+		const pending = [...drafting]
+			.filter((logId) => !articles.some((a) => a.log_id === logId && a.status === "drafting"))
+			.map((logId) => {
+				const card = el("div", "article-card working");
+				card.append(el("p", undefined, `✍ The agent is writing an article for “${logs.find((l) => l.id === logId)?.title ?? "this entry"}”… (about 15-40 s)`));
+				return card;
+			});
+		if (!articles.length && !pending.length) {
+			articlesBox.replaceChildren(el("p", "muted", "No articles yet."));
+			return;
+		}
+		articlesBox.replaceChildren(...pending, ...articles.map(articleCard));
+	}
+
+	function articleCard(a: Article) {
+		const card = el("details", `article-card status-${a.status}`);
+		card.open = expanded.has(a.id);
+		card.addEventListener("toggle", () => (card.open ? expanded.add(a.id) : expanded.delete(a.id)));
+		const summary = el("summary");
+		summary.append(
+			el("span", `badge badge-${a.status}`, STATUS_LABELS[a.status]),
+			el("span", "article-title", a.title ?? `Article for “${a.log_title ?? "a deleted entry"}”`),
+			el("span", "muted", new Date(a.created_at).toLocaleDateString("en-GB")),
+		);
+		const body = el("div", "article-body");
+		if (a.log_title) body.append(el("p", "muted", `From the learning log “${a.log_title}”.`));
+		const actions = el("div", "actions");
+		const remove = () =>
+			actionButton("Delete", "danger", async () => {
+				if (!confirm("Delete this article and its history? This can't be undone.")) return;
+				await api(`/api/admin/articles/${a.id}`, { method: "DELETE" });
+			});
+		const retry = () => actionButton("Retry", "primary", () => post(`/api/admin/articles/${a.id}/retry`));
+
+		if (a.status === "drafting" || a.status === "publishing") {
+			if (isStale(a)) {
+				body.append(el("p", "error", "This run seems to have stopped (timeout?). Retry continues from the last saved step."));
+				actions.append(retry(), remove());
+			} else {
+				body.append(el("p", undefined, a.status === "drafting" ? "The agent is working on it. This list refreshes automatically." : "Publishing…"));
+			}
+		} else if (a.status === "failed") {
+			body.append(el("p", "error", a.error ?? "Unknown error."));
+			body.append(el("p", "hint", "Retry continues from the last step that finished (the LangGraph checkpoint)."));
+			actions.append(retry(), remove());
+		} else if (a.status === "awaiting_review") {
+			reviewPanel(a, body, actions);
+		} else if (a.status === "published") {
+			publishedPanel(a, body, actions);
+		} else if (a.status === "unpublished") {
+			body.append(el("p", undefined, "Taken down: the article page shows “not found”."));
+			actions.append(actionButton("Publish again", "primary", () => post(`/api/admin/articles/${a.id}/republish`)), remove());
+		} else {
+			if (a.log_id) actions.append(actionButton("Draft a new one", "", async () => void startArticle(a.log_id!, a.log_title ?? "")));
+			actions.append(remove());
+		}
+		body.append(actions);
+		card.append(summary, body);
+		return card;
+	}
+
+	function reviewPanel(a: Article, body: HTMLElement, actions: HTMLElement) {
+		if (a.critique?.issues.length) {
+			const box = el("div", a.critique.pass ? "critique" : "critique warn");
+			box.append(el("p", undefined, a.critique.pass ? "Editor notes:" : "The AI editor still had concerns after its automatic rewrites. Check these:"));
+			const list = el("ul");
+			a.critique.issues.forEach((issue) => list.append(el("li", undefined, issue)));
+			box.append(list);
+			body.append(box);
+		}
+
+		const title = el("input");
+		title.type = "text";
+		title.value = a.title ?? "";
+		title.maxLength = 200;
+		const subtitle = el("input");
+		subtitle.type = "text";
+		subtitle.value = a.subtitle ?? "";
+		subtitle.maxLength = 300;
+
+		const markdown = el("textarea", "md");
+		markdown.value = a.markdown ?? "";
+		markdown.rows = 20;
+		markdown.maxLength = 40000;
+		const preview = el("div", "md-preview");
+		preview.hidden = true;
+		const words = el("span", "muted");
+		const countWords = () => (words.textContent = `${wordCount(markdown.value)} words`);
+		markdown.addEventListener("input", countWords);
+		countWords();
+		const tabs = el("div", "tabs");
+		const editTab = el("button", "tab active", "Edit");
+		const previewTab = el("button", "tab", "Preview");
+		editTab.type = previewTab.type = "button";
+		editTab.addEventListener("click", () => {
+			markdown.hidden = false;
+			preview.hidden = true;
+			editTab.classList.add("active");
+			previewTab.classList.remove("active");
+		});
+		previewTab.addEventListener("click", () => {
+			preview.innerHTML = renderMarkdown(markdown.value); // sanitized: raw HTML is escaped
+			markdown.hidden = true;
+			preview.hidden = false;
+			previewTab.classList.add("active");
+			editTab.classList.remove("active");
+		});
+		tabs.append(editTab, previewTab, words);
+
+		const linkedinText = el("textarea");
+		linkedinText.value = a.linkedin_text ?? "";
+		linkedinText.rows = 9;
+		linkedinText.maxLength = 2900;
+		const chars = el("span", "muted");
+		const countChars = () => (chars.textContent = `${linkedinText.value.length} characters (the article link is added at the end)`);
+		linkedinText.addEventListener("input", countChars);
+		countChars();
+		const share = el("label", "check");
+		const shareBox = el("input");
+		shareBox.type = "checkbox";
+		shareBox.checked = linkedInReady();
+		shareBox.disabled = !linkedInReady();
+		share.append(shareBox, linkedInReady() ? " Also post this on LinkedIn when I approve" : " Post on LinkedIn (connect LinkedIn above first)");
+
+		const feedback = el("textarea");
+		feedback.rows = 3;
+		feedback.maxLength = 2000;
+		feedback.placeholder = "e.g. Shorter introduction, add a real-world example, simpler words";
+
+		body.append(
+			field("Title", title),
+			field("Subtitle", subtitle),
+			el("span", "field-label", "Article (Markdown)"),
+			tabs,
+			markdown,
+			preview,
+			field("LinkedIn post", linkedinText, chars),
+			share,
+			field("Request changes: what should the agent change?", feedback),
+		);
+
+		const edits = () => ({ title: title.value, subtitle: subtitle.value, markdown: markdown.value, linkedin_text: linkedinText.value });
+		actions.append(
+			actionButton("✓ Approve & publish", "primary", async () => {
+				if (!title.value.trim()) throw new Error("The title can't be empty.");
+				if (!confirm(`Publish “${title.value}” on your portfolio${shareBox.checked ? " and post it on LinkedIn" : ""}?`)) return;
+				const result: Article = await post(`/api/admin/articles/${a.id}/review`, { action: "approve", ...edits(), post_to_linkedin: shareBox.checked });
+				if (result.status === "published") toast("✓ Published");
+				if (result.linkedin_error) alert(`Published, but the LinkedIn post failed:\n${result.linkedin_error}`);
+			}),
+			actionButton("↻ Request changes", "", async () => {
+				if (!feedback.value.trim()) {
+					feedback.focus();
+					throw new Error("Write what should change first.");
+				}
+				await post(`/api/admin/articles/${a.id}/review`, { action: "revise", feedback: feedback.value, ...edits() });
+				toast("✓ Revised draft ready");
+			}),
+			actionButton("Reject", "danger", async () => {
+				if (!confirm("Reject this draft? You can delete it afterwards or draft a new one.")) return;
+				await post(`/api/admin/articles/${a.id}/review`, { action: "reject" });
+			}),
+		);
+	}
+
+	function publishedPanel(a: Article, body: HTMLElement, actions: HTMLElement) {
+		const liveUrl = `${siteUrl}/articles/${a.slug}`;
+		const links = el("p", "pub-links");
+		const view = el("a", undefined, "View article ↗");
+		view.href = liveUrl;
+		view.target = "_blank";
+		view.rel = "noopener";
+		links.append(view);
+		if (location.origin !== siteUrl) {
+			const local = el("a", undefined, "View locally ↗");
+			local.href = `/articles/${a.slug}`;
+			local.target = "_blank";
+			links.append(" · ", local);
+		}
+		if (a.linkedin_post_urn) {
+			const li = el("a", undefined, "LinkedIn post ↗");
+			li.href = `https://www.linkedin.com/feed/update/${a.linkedin_post_urn}/`;
+			li.target = "_blank";
+			li.rel = "noopener";
+			links.append(" · ", li);
+		}
+		body.append(links);
+		if (a.linkedin_error) body.append(el("p", "error", `LinkedIn post failed: ${a.linkedin_error}`));
+
+		// Medium: its API is closed to new users, so it's a 30-second manual import.
+		const medium = el("div", "medium-box");
+		medium.append(
+			el("p", undefined, "Medium (manual, about 30 s): click “Import to Medium”. The link below is copied; on Medium click the box, press Ctrl + V, then Import. Check the draft there and publish. Medium keeps your portfolio as the original (canonical) source."),
+		);
+		const linkRow = el("div", "inline");
+		const linkBox = el("input");
+		linkBox.type = "text";
+		linkBox.readOnly = true;
+		linkBox.value = liveUrl;
+		linkBox.addEventListener("focus", () => linkBox.select());
+		const copyButton = el("button", "btn small", "Copy link");
+		copyButton.type = "button";
+		copyButton.addEventListener("click", async () => {
+			linkBox.select();
+			await navigator.clipboard.writeText(liveUrl).catch(() => document.execCommand("copy"));
+			toast("Link copied");
+		});
+		linkRow.append(linkBox, copyButton);
+		const liveNote = el("p", "muted", "Checking that the link works on your public site…");
+		medium.append(linkRow, liveNote);
+		api(`/api/admin/articles/${a.id}/live`)
+			.then((r: { live: boolean; status: number }) => {
+				if (r.live) {
+					liveNote.className = "ok";
+					liveNote.textContent = "✓ The link works on your public site, so Medium can import it.";
+				} else {
+					liveNote.className = "error";
+					liveNote.textContent = `⚠ This link doesn't open on your public site yet (${r.status || "no answer"}), so Medium can't import it. The article is in the database, but the article pages aren't deployed to ${siteUrl} yet. Deploy this feature (merge its pull request), then import.`;
+				}
+			})
+			.catch(() => liveNote.remove());
+		const importButton = el("button", "btn small", "Import to Medium ↗");
+		importButton.type = "button";
+		importButton.addEventListener("click", async () => {
+			await navigator.clipboard.writeText(liveUrl).catch(() => {});
+			window.open("https://medium.com/p/import", "_blank", "noopener");
+			toast("Link copied: on Medium click the box and press Ctrl + V");
+		});
+		const mediumUrl = el("input");
+		mediumUrl.type = "url";
+		mediumUrl.placeholder = "Medium link after publishing (optional)";
+		mediumUrl.value = a.medium_url ?? "";
+		const mediumRow = el("div", "inline");
+		mediumRow.append(
+			importButton,
+			mediumUrl,
+			actionButton("Save", "", () =>
+				api(`/api/admin/articles/${a.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ medium_url: mediumUrl.value }) }),
+			),
+		);
+		medium.append(mediumRow);
+		body.append(medium);
+
+		actions.append(
+			actionButton("Unpublish", "danger", async () => {
+				const extra = a.linkedin_post_urn ? " Its LinkedIn post will be deleted too." : "";
+				if (!confirm(`Unpublish this article? Its page goes offline within about 5 minutes.${extra} (A Medium copy has to be deleted on Medium.)`)) return;
+				const result: { warning?: string } = await post(`/api/admin/articles/${a.id}/unpublish`);
+				if (result.warning) alert(result.warning);
+			}),
+		);
+	}
+
 	resetForm();
 	loadEntries();
+	loadChat();
+	loadArticles();
 </script>
 
 <style is:global>
@@ -531,6 +1034,7 @@ const takeawayHints = [
 		color: #dc2626;
 	}
 	input[type="text"],
+	input[type="url"],
 	input[type="date"],
 	textarea {
 		box-sizing: border-box;
@@ -673,6 +1177,34 @@ const takeawayHints = [
 		color: #b91c1c;
 		font-size: 14px;
 	}
+	.chat-admin h3 {
+		margin: 22px 0 4px;
+		font-size: 1rem;
+	}
+	.chat-admin .actions {
+		margin-top: 12px;
+	}
+	.gaps {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		margin-top: 10px;
+	}
+	.gap {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 12px;
+		padding: 10px 12px;
+		border: 1px solid #e5e7eb;
+		border-radius: 10px;
+	}
+	.gap p {
+		margin: 0;
+	}
+	.gap-question {
+		font-weight: 600;
+	}
 	.entries {
 		display: flex;
 		flex-direction: column;
@@ -741,5 +1273,212 @@ const takeawayHints = [
 		.entry {
 			flex-wrap: wrap;
 		}
+	}
+
+	/* ---------- articles ---------- */
+	.create-article .check {
+		font-weight: 600;
+	}
+	.check {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		cursor: pointer;
+		color: #374151;
+	}
+	.check input {
+		width: auto;
+	}
+	.agent-admin p {
+		margin: 0 0 8px;
+	}
+	.linkedin-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+	}
+	.linkedin-row p {
+		margin: 0;
+		flex: 1 1 260px;
+	}
+	a.btn {
+		text-decoration: none;
+		display: inline-block;
+	}
+	.articles {
+		display: grid;
+		gap: 12px;
+		margin-top: 14px;
+	}
+	.article-card {
+		background: white;
+		border: 1px solid #e5e7eb;
+		border-radius: 12px;
+		padding: 14px 16px;
+	}
+	.article-card.working {
+		border-style: dashed;
+		color: #374151;
+	}
+	.article-card.working p {
+		margin: 0;
+	}
+	.article-card summary {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+		cursor: pointer;
+		list-style-position: outside;
+	}
+	.article-title {
+		font-weight: 600;
+		color: #111827;
+		flex: 1 1 240px;
+	}
+	.badge {
+		font-size: 0.78rem;
+		font-weight: 600;
+		padding: 3px 9px;
+		border-radius: 999px;
+		background: #f3f4f6;
+		color: #374151;
+		white-space: nowrap;
+	}
+	.badge-awaiting_review {
+		background: #fef3c7;
+		color: #92400e;
+	}
+	.badge-published {
+		background: #d1fae5;
+		color: #065f46;
+	}
+	.badge-failed {
+		background: #fee2e2;
+		color: #991b1b;
+	}
+	.badge-drafting,
+	.badge-publishing {
+		background: #dbeafe;
+		color: #1e40af;
+	}
+	.article-body {
+		margin-top: 14px;
+		display: grid;
+		gap: 12px;
+	}
+	.article-body > p {
+		margin: 0;
+	}
+	.field {
+		display: grid;
+		gap: 6px;
+	}
+	.field-label {
+		font-weight: 600;
+		color: #374151;
+		font-size: 0.9rem;
+	}
+	.tabs {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.tab {
+		border: 1px solid #d1d5db;
+		background: white;
+		border-radius: 8px;
+		padding: 4px 12px;
+		cursor: pointer;
+		font: inherit;
+		font-size: 0.85rem;
+	}
+	.tab.active {
+		border-color: #2563eb;
+		color: #1d4ed8;
+		background: #eff6ff;
+	}
+	.tabs .muted {
+		margin-left: auto;
+		font-size: 0.85rem;
+	}
+	textarea.md {
+		font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+		font-size: 0.88rem;
+		line-height: 1.5;
+	}
+	.md-preview {
+		border: 1px solid #e5e7eb;
+		border-radius: 10px;
+		padding: 4px 18px;
+		max-height: 560px;
+		overflow: auto;
+		line-height: 1.65;
+		color: #1f2937;
+	}
+	.md-preview h2 {
+		font-size: 1.2rem;
+		margin: 1.2em 0 0.4em;
+	}
+	.md-preview pre {
+		background: #f3f4f6;
+		padding: 10px;
+		border-radius: 8px;
+		overflow-x: auto;
+	}
+	.critique {
+		background: #f0fdf4;
+		border: 1px solid #bbf7d0;
+		border-radius: 10px;
+		padding: 10px 14px;
+		font-size: 0.9rem;
+	}
+	.critique.warn {
+		background: #fffbeb;
+		border-color: #fde68a;
+	}
+	.critique p {
+		margin: 0 0 4px;
+		font-weight: 600;
+	}
+	.critique ul {
+		margin: 0;
+		padding-left: 20px;
+	}
+	.pub-links {
+		font-weight: 600;
+	}
+	.pub-links a {
+		color: #2563eb;
+	}
+	.medium-box p.ok {
+		color: #15803d;
+		font-weight: 600;
+	}
+	.medium-box p.error {
+		color: #b91c1c;
+	}
+	.medium-box {
+		background: #f9fafb;
+		border: 1px solid #e5e7eb;
+		border-radius: 10px;
+		padding: 12px 14px;
+		display: grid;
+		gap: 10px;
+	}
+	.medium-box p {
+		margin: 0;
+		font-size: 0.9rem;
+		color: #4b5563;
+	}
+	.medium-box .inline {
+		display: flex;
+		gap: 8px;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+	.medium-box input {
+		flex: 1 1 220px;
 	}
 </style>

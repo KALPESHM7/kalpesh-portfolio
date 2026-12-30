@@ -1,79 +1,6 @@
 ---
-// Skills used at work and in projects.
-const skillCategories = [
-	{
-		title: "Backend Development",
-		icon: "01",
-		skills: ["Python", "Flask", "FastAPI", "REST APIs", "SQL"],
-	},
-	{
-		title: "Databases",
-		icon: "02",
-		skills: ["PostgreSQL", "PL/pgSQL", "MySQL", "SQLAlchemy", "Alembic"],
-	},
-	{
-		title: "Cloud & Serverless (AWS)",
-		icon: "03",
-		skills: [
-			"AWS Lambda",
-			"API Gateway",
-			"S3",
-			"SES",
-			"EventBridge",
-			"Serverless Framework",
-			"Firebase Cloud Messaging",
-		],
-	},
-	{
-		title: "Security",
-		icon: "04",
-		skills: ["JWT Authentication", "RSA Encryption", "AES-GCM Encryption"],
-	},
-	{
-		title: "Data & Quality",
-		icon: "05",
-		skills: ["pandas", "pytest", "SonarQube"],
-	},
-	{
-		title: "Tools",
-		icon: "06",
-		skills: ["Git", "GitHub", "Docker", "Postman", "VS Code"],
-	},
-];
-
-// Skills from the Forward Deployed Engineering (FDE) course, in progress.
-// Move a skill up into skillCategories once it is used in a real project.
-const learning = {
-	title: "Currently Learning: AI Engineering & Forward Deployed Engineering",
-	groups: [
-		{
-			label: "Concepts",
-			skills: [
-				"LLM Agents & Tool Use",
-				"Context Engineering",
-				"Agentic RAG & Memory",
-				"MCP",
-				"Evals & Observability",
-				"Human in the Loop",
-				"Guardrails & Governance",
-			],
-		},
-		{
-			label: "Technologies",
-			skills: [
-				"OpenAI SDK",
-				"OpenRouter",
-				"LangChain",
-				"LangGraph",
-				"Claude Agent SDK",
-				"Langfuse",
-				"Qdrant",
-				"Supabase",
-				"AWS AgentCore",
-			],
-		},
-	],
-};
+// Content lives in src/data/profile.ts (shared with the chatbot).
+import { learning, skillCategories } from "../data/profile";
 ---
 
 <section id="skills" class="skills">
@@ -101,14 +28,14 @@ const learning = {
 		<div class="skills-grid">
 
 			{
-				skillCategories.map((category) => (
+				skillCategories.map((category, index) => (
 
 					<div class="skill-card">
 
 						<div class="skill-header">
 
 							<span class="skill-number">
-								{category.icon}
+								{String(index + 1).padStart(2, "0")}
 							</span>
 
 							<h3>

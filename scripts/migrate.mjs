@@ -1,7 +1,8 @@
-// Creates the learning_logs table in Neon. Run: npm run db:migrate
+// Creates the tables in Neon (db/schema.sql) and LangGraph's checkpoint tables. Run: npm run db:migrate
 // Reads DATABASE_URL from .env. Safe to run more than once.
 import { readFile } from "node:fs/promises";
 import { neon } from "@neondatabase/serverless";
+import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -23,5 +24,11 @@ for (const statement of statements) {
 	await sql.query(statement);
 }
 
+// LangGraph checkpoint tables (article agent), in their own "langgraph" schema.
+const saver = PostgresSaver.fromConnString(url.replace(/sslmode=(require|prefer|verify-ca)/, "sslmode=verify-full"), { schema: "langgraph" });
+await saver.setup();
+await saver.end();
+
 const [{ count }] = await sql.query("SELECT count(*)::int AS count FROM learning_logs");
-console.log(`✓ learning_logs is ready (${count} entries).`);
+const [{ articles }] = await sql.query("SELECT count(*)::int AS articles FROM articles");
+console.log(`✓ learning_logs is ready (${count} entries), articles: ${articles}, LangGraph checkpoints ready.`);

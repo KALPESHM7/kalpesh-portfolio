@@ -3,7 +3,7 @@ interface Props {
 	title: string;
 	description: string;
 	technologies: string[];
-	githubUrl: string;
+	githubUrl?: string;
 	demoUrl?: string;
 	status?: string;
 }
@@ -62,15 +62,19 @@ const {
 
 	<div class="project-links">
 
-		<a
-			href={githubUrl}
-			target="_blank"
-			rel="noopener noreferrer"
-			class="project-button primary"
-		>
-			View on GitHub
-			<span>↗</span>
-		</a>
+		{
+			githubUrl && (
+				<a
+					href={githubUrl}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="project-button primary"
+				>
+					View on GitHub
+					<span>↗</span>
+				</a>
+			)
+		}
 
 		{
 			demoUrl && (

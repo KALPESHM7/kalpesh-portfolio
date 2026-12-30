@@ -1,0 +1,126 @@
+---
+import ArticleLayout from "../../components/ArticleLayout.astro";
+import { listPublishedArticles, type Article } from "../../lib/agent/articles";
+import { excerpt, wordCount } from "../../lib/agent/markdown";
+import { SITE_URL } from "../../lib/server/agent";
+import { getRag } from "../../lib/server/rag";
+import { person } from "../../data/profile";
+
+// Rendered on request (articles are published from the admin page, no rebuild
+// needed). Vercel's CDN caches the page for 5 minutes.
+export const prerender = false;
+
+let articles: Article[] = [];
+let failed = false;
+try {
+	articles = await listPublishedArticles(getRag().sql);
+} catch (error) {
+	console.error("Articles list failed", error);
+	failed = true;
+}
+Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=86400");
+
+const date = (value: string | null) => (value ? new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
+const minutes = (markdown: string | null) => Math.max(1, Math.round(wordCount(markdown ?? "") / 220));
+---
+
+<ArticleLayout
+	title={`Articles | ${person.name}`}
+	description={`Articles by ${person.name}, written from his daily learning logs on AI engineering and backend development.`}
+	canonical={`${SITE_URL}/articles`}
+>
+	<p class="eyebrow">ARTICLES</p>
+	<h1>Learning in public</h1>
+	<p class="lead">Longer write-ups of my <a href="/#learning-logs">learning logs</a>: what I learned, explained simply.</p>
+
+	{failed && <p class="muted">Articles couldn't be loaded right now. Please try again later.</p>}
+	{!failed && !articles.length && <p class="muted">No articles yet. The first one is on its way.</p>}
+
+	<div class="list">
+		{
+			articles.map((a) => (
+				<a class="item" href={`/articles/${a.slug}`}>
+					{a.cover_image && <img src={a.cover_image} alt="" loading="lazy" />}
+					<div>
+						<p class="meta">
+							{date(a.published_at)} · {minutes(a.markdown)} min read
+						</p>
+						<h2>{a.title}</h2>
+						<p class="summary">{a.subtitle || excerpt(a.markdown ?? "")}</p>
+					</div>
+				</a>
+			))
+		}
+	</div>
+</ArticleLayout>
+
+<style>
+	.eyebrow {
+		color: var(--accent);
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		font-size: 0.8rem;
+		margin: 0;
+	}
+	h1 {
+		font-size: clamp(2rem, 5vw, 2.8rem);
+		margin: 8px 0 12px;
+	}
+	.lead {
+		color: var(--text-soft);
+		margin: 0 0 36px;
+	}
+	.muted {
+		color: var(--text-muted);
+	}
+	.list {
+		display: grid;
+		gap: 18px;
+	}
+	.item {
+		display: grid;
+		grid-template-columns: 180px 1fr;
+		gap: 20px;
+		align-items: center;
+		padding: 18px;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 14px;
+		color: var(--text);
+		text-decoration: none;
+		transition: border-color 0.2s, transform 0.2s;
+	}
+	.item:not(:has(img)) {
+		grid-template-columns: 1fr;
+	}
+	.item:hover {
+		border-color: var(--accent);
+		color: var(--text);
+		transform: translateY(-2px);
+	}
+	.item img {
+		width: 100%;
+		aspect-ratio: 16 / 10;
+		object-fit: cover;
+		border-radius: 10px;
+	}
+	.meta {
+		color: var(--text-muted);
+		font-size: 0.85rem;
+		margin: 0 0 4px;
+	}
+	.item h2 {
+		font-size: 1.25rem;
+		margin: 0 0 6px;
+		line-height: 1.3;
+	}
+	.summary {
+		color: var(--text-soft);
+		margin: 0;
+	}
+	@media (max-width: 600px) {
+		.item {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

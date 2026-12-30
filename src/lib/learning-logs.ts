@@ -57,6 +57,7 @@ export interface LearningLog {
 	tech_terms: TechTerm[];
 	notes: string | null;
 	created_at: string;
+	article_slug?: string | null; // public API only: its published article (article agent)
 }
 
 export function todayInSiteTimezone(): string {

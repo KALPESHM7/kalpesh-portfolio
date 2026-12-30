@@ -1,0 +1,124 @@
+---
+// Shared page shell for /articles and /articles/[slug]: same colours as the home page.
+interface Props {
+	title: string;
+	description: string;
+	canonical: string;
+	image?: string | null;
+	type?: "website" | "article";
+	publishedTime?: string | null;
+}
+const { title, description, canonical, image, type = "website", publishedTime } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<meta property="og:type" content={type} />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonical} />
+		{image && <meta property="og:image" content={image} />}
+		<meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+		{publishedTime && <meta property="article:published_time" content={publishedTime} />}
+	</head>
+	<body>
+		<header class="a-bar">
+			<a href="/" class="a-brand">Kalpesh M</a>
+			<nav>
+				<a href="/articles">Articles</a>
+				<a href="/#learning-logs">Learning Logs</a>
+				<a href="/#contact">Contact</a>
+			</nav>
+		</header>
+		<main class="a-main">
+			<slot />
+		</main>
+		<footer class="a-footer">
+			<a href="/">← Back to the portfolio</a>
+		</footer>
+	</body>
+</html>
+
+<style is:global>
+	:root {
+		color-scheme: dark;
+		--bg: #0b1120;
+		--surface: #131c2e;
+		--raised: #1a2438;
+		--border: #243049;
+		--text: #f1f5f9;
+		--text-soft: #cbd5e1;
+		--text-muted: #94a3b8;
+		--accent: #10b981;
+		--accent-hover: #34d399;
+		--accent-soft: rgba(16, 185, 129, 0.12);
+	}
+	* {
+		box-sizing: border-box;
+	}
+	body {
+		margin: 0;
+		font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+		background: var(--bg);
+		color: var(--text);
+		line-height: 1.6;
+	}
+	a {
+		color: var(--accent);
+	}
+	a:hover {
+		color: var(--accent-hover);
+	}
+	.a-bar {
+		position: sticky;
+		top: 0;
+		z-index: 10;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 16px;
+		padding: 16px max(20px, calc((100% - 1100px) / 2));
+		background: rgba(11, 17, 32, 0.9);
+		backdrop-filter: blur(10px);
+		border-bottom: 1px solid var(--border);
+	}
+	.a-brand {
+		color: var(--text);
+		font-weight: 800;
+		font-size: 1.25rem;
+		text-decoration: none;
+	}
+	.a-bar nav {
+		display: flex;
+		gap: 22px;
+	}
+	.a-bar nav a {
+		color: var(--text-soft);
+		text-decoration: none;
+		font-weight: 500;
+	}
+	.a-bar nav a:hover {
+		color: var(--accent);
+	}
+	.a-main {
+		max-width: 760px;
+		margin: 0 auto;
+		padding: 48px 20px 64px;
+	}
+	.a-footer {
+		border-top: 1px solid var(--border);
+		padding: 28px 20px;
+		text-align: center;
+	}
+	@media (max-width: 600px) {
+		.a-bar nav a:not(:first-child) {
+			display: none;
+		}
+	}
+</style>

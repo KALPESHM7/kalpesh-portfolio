@@ -1,12 +1,8 @@
 ---
-const aboutText =
-	"I'm a Trainee Software Engineer who enjoys building practical software and learning how real-world applications work.";
+// Content lives in src/data/profile.ts (shared with the chatbot).
+import { about } from "../data/profile";
 
-const secondParagraph =
-	"My current focus is backend development, REST APIs, databases and Python-based technologies. I enjoy taking an idea, turning it into a working application and continuously improving the way I build software.";
-
-const thirdParagraph =
-	"Alongside software engineering, I have a strong interest in Artificial Intelligence, Machine Learning and data-driven applications. I'm continuously exploring new technologies and building projects to strengthen my practical skills.";
+const [aboutText, secondParagraph, thirdParagraph] = about;
 ---
 
 <section class="about" id="about">

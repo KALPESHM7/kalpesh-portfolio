@@ -4,6 +4,7 @@ import { insertLog, listLogs } from "../../../../lib/server/db";
 import { deleteImage, uploadImage } from "../../../../lib/server/images";
 import { errorResponse, noStore } from "../../../../lib/server/respond";
 import { parseLogForm } from "../../../../lib/server/validate";
+import { indexLogSafely } from "../../../../lib/server/rag";
 
 export const prerender = false;
 
@@ -25,7 +26,8 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 		const { input, image } = parseLogForm(await request.formData());
 		if (image) imageUrl = await uploadImage(image);
 		const log = await insertLog(input, imageUrl);
-		return Response.json(log, { status: 201, headers: noStore });
+		const chat = await indexLogSafely(log); // chatbot search index
+		return Response.json({ ...log, chat }, { status: 201, headers: noStore });
 	} catch (error) {
 		await deleteImage(imageUrl); // don't leave an orphaned upload behind
 		return errorResponse(error, "POST /api/admin/logs");

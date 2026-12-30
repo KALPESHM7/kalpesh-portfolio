@@ -11,18 +11,31 @@
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check",
-    "db:migrate": "node --env-file=.env scripts/migrate.mjs"
+    "db:migrate": "node --env-file=.env scripts/migrate.mjs",
+    "rag:index": "node --env-file=.env scripts/rag-index.ts",
+    "eval": "node --env-file=.env scripts/eval.ts",
+    "eval:articles": "node --env-file=.env scripts/article-eval.ts"
   },
   "dependencies": {
     "@astrojs/vercel": "^12.0.0",
+    "@langchain/core": "^1.5.7",
+    "@langchain/langgraph": "^1.8.2",
+    "@langchain/langgraph-checkpoint": "^1.2.3",
+    "@langchain/langgraph-checkpoint-postgres": "^1.3.0",
     "@neondatabase/serverless": "^1.2.2",
     "@vercel/blob": "^2.9.0",
-    "astro": "^7.4.14"
+    "astro": "^7.4.14",
+    "marked": "^18.4.5",
+    "openai": "^7.77.0",
+    "pg": "^8.23.1"
   },
   "overrides": {
     "path-to-regexp": "^6.3.0",
-    "tar": "^8.1.0",
-    "zod": "^4.6.7"
+    "tar": "^8.2.3",
+    "zod": "^4.6.7",
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.2",
+    "minimatch": "^11.0.31"
   },
   "allowScripts": {
     "esbuild": true
@@ -30,6 +43,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "typescript": "^6.0.3"
   }
 }
